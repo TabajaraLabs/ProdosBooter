@@ -1,0 +1,1584 @@
+ca65 V2.19 - Git eebf54a
+Main file   : instboot_v3.s
+Current file: instboot_v3.s
+
+000000r 1               ; =====================================================================
+000000r 1               ;  INSTBOOT.SYSTEM  v3
+000000r 1               ;  Utilitario ProDOS 8: torna bootavel um disco ProDOS que nao e.
+000000r 1               ;
+000000r 1               ;  Menu principal; em todas as opcoes o programa lista os drives
+000000r 1               ;  (volumes ProDOS on-line) e pede o destino:
+000000r 1               ;    1) INSTALAR BOOTBLOCK: grava o codigo de boot (bloco 0, os 2
+000000r 1               ;       setores de boot) no disco destino.
+000000r 1               ;    2) COPIAR ARQUIVOS DE SISTEMA: copia PRODOS e BASIC.SYSTEM para a
+000000r 1               ;       raiz do disco destino (pergunta antes de substituir).
+000000r 1               ;    3) CAPTURAR BOOTBLOCK: le o bloco 0 de um drive e salva no arquivo
+000000r 1               ;       BOOTBLOCK, na pasta do programa (passa a ser o bootblock usado).
+000000r 1               ;
+000000r 1               ;  De onde vem o bootblock (por ordem de prioridade):
+000000r 1               ;    - arquivo BOOTBLOCK (512 bytes) na pasta do programa;
+000000r 1               ;    - copia embutida no programa (bootblock.bin, do ProDOS 8 V1.9).
+000000r 1               ;  Os dois sao validados: 1o byte $01 e o texto "PRODOS" no bloco
+000000r 1               ;  (o bloco 0 gravado por formatadores como o AppleCommander tambem
+000000r 1               ;  comeca com $01, mas so mostra uma mensagem e nao carrega o PRODOS).
+000000r 1               ;
+000000r 1               ;  PRODOS e BASIC.SYSTEM sao procurados na pasta do programa (prefixo
+000000r 1               ;  atual) e, se nao estiverem la, na raiz do volume do programa.
+000000r 1               ;  O programa roda de qualquer volume (disquete, 800K, 32 MB...) e de
+000000r 1               ;  qualquer subdiretorio.
+000000r 1               ;
+000000r 1               ;  Tudo e lido para a memoria no inicio: da para trocar o disco no
+000000r 1               ;  mesmo drive e teclar R para reler a lista.
+000000r 1               ;
+000000r 1               ;  Montagem (cc65):
+000000r 1               ;    ca65 instboot_v3.s -o instboot_v3.o -l instboot_v3.lst
+000000r 1               ;    ld65 -C instboot.cfg instboot_v3.o -o INSTBOOT.SYSTEM -m instboot_v3.map
+000000r 1               ;  (bootblock.bin precisa estar na mesma pasta do fonte)
+000000r 1               ;  Tipo de arquivo ProDOS: SYS ($FF), aux $2000.
+000000r 1               ;
+000000r 1               ;  Mapa de memoria:
+000000r 1               ;    $0800-$0BFF  buffer de E/S do ProDOS (OPEN)
+000000r 1               ;    $0C00-$0DFF  bootblock em uso
+000000r 1               ;    $0E00-$0FFF  bloco 0 do drive escolhido
+000000r 1               ;    $1000-$10FF  buffer do ON_LINE
+000000r 1               ;    $1100-$114F  pasta do programa (prefixo)
+000000r 1               ;    $1150-$1167  raiz do volume do programa
+000000r 1               ;    $1168-$117F  raiz do destino
+000000r 1               ;    $1180-$11FF  pathname montado
+000000r 1               ;    $2000-$37FF  este programa
+000000r 1               ;    $3800-$87FF  arquivo PRODOS        (ate 20 KB)
+000000r 1               ;    $8800-$BEFF  arquivo BASIC.SYSTEM  (ate 14 KB)
+000000r 1               ; =====================================================================
+000000r 1               
+000000r 1                       .setcpu "6502"
+000000r 1               
+000000r 1               ; desvio longo se carry=1
+000000r 1               .macro JCS dest
+000000r 1                       bcc :+
+000000r 1                       jmp dest
+000000r 1               :
+000000r 1               .endmacro
+000000r 1               
+000000r 1               ; ---- ProDOS ----------------------------------------------------------
+000000r 1               MLI      = $BF00
+000000r 1               DEVNUM   = $BF30          ; ultimo dispositivo usado (= o do SYS)
+000000r 1               
+000000r 1               ; ---- Monitor ---------------------------------------------------------
+000000r 1               COUT     = $FDED
+000000r 1               RDKEY    = $FD0C
+000000r 1               HOME     = $FC58
+000000r 1               CROUT    = $FD8E
+000000r 1               PRBYTE   = $FDDA
+000000r 1               BELL     = $FF3A
+000000r 1               SETVID   = $FE93
+000000r 1               SETKBD   = $FE89
+000000r 1               INIT     = $FB2F
+000000r 1               SETNORM  = $FE84
+000000r 1               
+000000r 1               ; ---- pagina zero (livres sob ProDOS sem Applesoft) -------------------
+000000r 1               PTR      = $06            ; ponteiro generico (2)
+000000r 1               PTR2     = $08            ; ponteiro generico (2)
+000000r 1               NUM      = $EB            ; numero p/ impressao decimal (2)
+000000r 1               TMP      = $ED
+000000r 1               SPTR     = $EE            ; ponteiro do PRINTI (2)
+000000r 1               
+000000r 1               ; ---- buffers ---------------------------------------------------------
+000000r 1               IOBUF    = $0800
+000000r 1               SRCBLK   = $0C00
+000000r 1               DSTBLK   = $0E00
+000000r 1               ONLBUF   = $1000
+000000r 1               SRCDIR   = $1100          ; "/VOL/DIR/"  (com tamanho)
+000000r 1               ROOTDIR  = $1150          ; "/VOL/"
+000000r 1               DSTDIR   = $1168          ; "/VOL/"
+000000r 1               PATH     = $1180
+000000r 1               
+000000r 1               CR       = $0D
+000000r 1               KESC     = $9B            ; ESC como vem do RDKEY
+000000r 1               
+000000r 1               ; indices de arquivo
+000000r 1               IX_PRODOS = 0
+000000r 1               IX_BASIC  = 1
+000000r 1               IX_BOOT   = 2
+000000r 1               
+000000r 1               ; codigos de erro proprios
+000000r 1               ERR_BIG  = $F0
+000000r 1               ERR_BOOT = $F1
+000000r 1               
+000000r 1                       .segment "CODE"
+000000r 1               
+000000r 1               ; =====================================================================
+000000r 1  D8           START:  cld
+000001r 1  A2 FF                ldx #$FF
+000003r 1  9A                   txs
+000004r 1  20 84 FE             jsr SETNORM
+000007r 1  20 2F FB             jsr INIT
+00000Ar 1  20 93 FE             jsr SETVID
+00000Dr 1  20 89 FE             jsr SETKBD
+000010r 1  8D 0C C0             sta $C00C               ; IIe: desliga 80 colunas
+000013r 1  8D 0E C0             sta $C00E               ; IIe: desliga ALTCHAR
+000016r 1  8D 00 C0             sta $C000               ; IIe: desliga 80STORE
+000019r 1  20 58 FC             jsr HOME
+00001Cr 1               
+00001Cr 1  AD 30 BF             lda DEVNUM
+00001Fr 1  29 F0                and #$F0
+000021r 1  8D rr rr             sta BOOTUNIT
+000024r 1               
+000024r 1  20 rr rr             jsr PRINTI
+000027r 1  49 4E 53 54          .byte "INSTBOOT V3 - TORNA BOOTAVEL UM DISCO",CR
+00002Br 1  42 4F 4F 54  
+00002Fr 1  20 56 33 20  
+00004Dr 1  50 52 4F 44          .byte "PRODOS (BOOTBLOCK, PRODOS, BASIC.SYSTEM)",CR
+000051r 1  4F 53 20 28  
+000055r 1  42 4F 4F 54  
+000076r 1  2D 2D 2D 2D          .byte "----------------------------------------",CR,0
+00007Ar 1  2D 2D 2D 2D  
+00007Er 1  2D 2D 2D 2D  
+0000A0r 1               
+0000A0r 1  20 rr rr             jsr GETDIRS             ; SRCDIR, ROOTDIR, SAMEDIR
+0000A3r 1               
+0000A3r 1  20 rr rr             jsr PRINTI
+0000A6r 1  50 41 53 54          .byte "PASTA DO PROGRAMA: ",0
+0000AAr 1  41 20 44 4F  
+0000AEr 1  20 50 52 4F  
+0000BAr 1  A9 00                lda #<SRCDIR
+0000BCr 1  85 06                sta PTR
+0000BEr 1  A9 11                lda #>SRCDIR
+0000C0r 1  85 07                sta PTR+1
+0000C2r 1  20 rr rr             jsr PRLSTR
+0000C5r 1  20 8E FD             jsr CROUT
+0000C8r 1               
+0000C8r 1                       ; ---- bootblock: interno, ou arquivo BOOTBLOCK ----------------
+0000C8r 1  20 rr rr             jsr INTBOOT             ; copia o interno para SRCBLK
+0000CBr 1  A2 02                ldx #IX_BOOT
+0000CDr 1  20 rr rr             jsr LOADFILE
+0000D0r 1  AD rr rr             lda F_HAVE+IX_BOOT
+0000D3r 1  F0 4E                beq @bint
+0000D5r 1  AD rr rr             lda F_LENH+IX_BOOT      ; precisa ter 512 bytes...
+0000D8r 1  C9 02                cmp #2
+0000DAr 1  D0 13                bne @bbad
+0000DCr 1  AD rr rr             lda F_LENL+IX_BOOT
+0000DFr 1  D0 0E                bne @bbad
+0000E1r 1  A9 0C                lda #>SRCBLK            ; ...e ser boot ProDOS
+0000E3r 1  20 rr rr             jsr VALIDBB
+0000E6r 1  90 07                bcc @bbad
+0000E8r 1  A9 01                lda #1
+0000EAr 1  8D rr rr             sta BBSRC
+0000EDr 1  D0 39                bne @bok
+0000EFr 1  20 rr rr     @bbad:  jsr PRINTI
+0000F2r 1  20 20 41 52          .byte "  ARQUIVO BOOTBLOCK INVALIDO, IGNORADO.",CR,0
+0000F6r 1  51 55 49 56  
+0000FAr 1  4F 20 42 4F  
+00011Br 1  A9 00                lda #0
+00011Dr 1  8D rr rr             sta F_HAVE+IX_BOOT
+000120r 1  20 rr rr             jsr INTBOOT
+000123r 1  A9 00        @bint:  lda #0
+000125r 1  8D rr rr             sta BBSRC
+000128r 1  20 rr rr     @bok:   jsr PRBBSRC
+00012Br 1               
+00012Br 1                       ; ---- carrega PRODOS e BASIC.SYSTEM na memoria ---------------
+00012Br 1  A2 00                ldx #IX_PRODOS
+00012Dr 1  20 rr rr             jsr LOADFILE
+000130r 1  A2 01                ldx #IX_BASIC
+000132r 1  20 rr rr             jsr LOADFILE
+000135r 1               
+000135r 1               ; =====================================================================
+000135r 1               ;  Menu principal
+000135r 1               ; =====================================================================
+000135r 1  20 rr rr     MAIN:   jsr PRINTI
+000138r 1  0D 3D 3D 3D          .byte CR,"==== MENU PRINCIPAL ====",CR
+00013Cr 1  3D 20 4D 45  
+000140r 1  4E 55 20 50  
+000152r 1  20 20 31 29          .byte "  1) INSTALAR BOOTBLOCK",CR
+000156r 1  20 49 4E 53  
+00015Ar 1  54 41 4C 41  
+00016Ar 1  20 20 32 29          .byte "  2) COPIAR ARQUIVOS DE SISTEMA",CR
+00016Er 1  20 43 4F 50  
+000172r 1  49 41 52 20  
+00018Ar 1  20 20 20 20          .byte "     (PRODOS E BASIC.SYSTEM)",CR
+00018Er 1  20 28 50 52  
+000192r 1  4F 44 4F 53  
+0001A7r 1  20 20 33 29          .byte "  3) CAPTURAR BOOTBLOCK DE UM DRIVE",CR
+0001ABr 1  20 43 41 50  
+0001AFr 1  54 55 52 41  
+0001CBr 1  20 20 45 53          .byte "  ESC) SAIR",CR,0
+0001CFr 1  43 29 20 53  
+0001D3r 1  41 49 52 0D  
+0001D8r 1  20 rr rr             jsr PRBBSRC
+0001DBr 1  20 rr rr             jsr PRINTI
+0001DEr 1  4F 50 43 41          .byte "OPCAO: ",0
+0001E2r 1  4F 3A 20 00  
+0001E6r 1  20 rr rr     @mk:    jsr GETKEY
+0001E9r 1  C9 9B                cmp #KESC
+0001EBr 1  D0 03                bne @m1
+0001EDr 1  4C rr rr             jmp QUITPGM
+0001F0r 1  C9 B1        @m1:    cmp #'1'|$80
+0001F2r 1  90 48                bcc @mbad
+0001F4r 1  C9 B4                cmp #('3'|$80)+1
+0001F6r 1  B0 44                bcs @mbad
+0001F8r 1  20 ED FD             jsr COUT
+0001FBr 1  29 03                and #$03                ; '1'->1 ... '3'->3
+0001FDr 1  8D rr rr             sta MODE
+000200r 1  C9 02                cmp #2
+000202r 1  D0 3E                bne MENU
+000204r 1  AD rr rr             lda F_HAVE+IX_PRODOS    ; opcao 2: ha algo para copiar?
+000207r 1  0D rr rr             ora F_HAVE+IX_BASIC
+00020Ar 1  D0 36                bne MENU
+00020Cr 1  20 8E FD             jsr CROUT
+00020Fr 1  20 rr rr             jsr PRINTI
+000212r 1  4E 45 4E 48          .byte "NENHUM ARQUIVO DE SISTEMA ENCONTRADO.",CR,0
+000216r 1  55 4D 20 41  
+00021Ar 1  52 51 55 49  
+000239r 1  4C rr rr             jmp MAIN
+00023Cr 1  20 3A FF     @mbad:  jsr BELL
+00023Fr 1  4C rr rr             jmp @mk
+000242r 1               
+000242r 1               ; =====================================================================
+000242r 1               ;  Lista de drives (volumes ProDOS on-line) e escolha
+000242r 1               ; =====================================================================
+000242r 1  20 8E FD     MENU:   jsr CROUT
+000245r 1  20 8E FD             jsr CROUT
+000248r 1  AD rr rr             lda MODE
+00024Br 1  C9 02                cmp #2
+00024Dr 1  F0 2D                beq @t2
+00024Fr 1  C9 03                cmp #3
+000251r 1  F0 51                beq @t3
+000253r 1  20 rr rr             jsr PRINTI
+000256r 1  49 4E 53 54          .byte "INSTALAR BOOTBLOCK EM QUAL DRIVE?",CR,0
+00025Ar 1  41 4C 41 52  
+00025Er 1  20 42 4F 4F  
+000279r 1  4C rr rr             jmp @t4
+00027Cr 1  20 rr rr     @t2:    jsr PRINTI
+00027Fr 1  43 4F 50 49          .byte "COPIAR ARQUIVOS PARA QUAL DRIVE?",CR,0
+000283r 1  41 52 20 41  
+000287r 1  52 51 55 49  
+0002A1r 1  4C rr rr             jmp @t4
+0002A4r 1  20 rr rr     @t3:    jsr PRINTI
+0002A7r 1  43 41 50 54          .byte "CAPTURAR O BOOTBLOCK DE QUAL DRIVE?",CR,0
+0002ABr 1  55 52 41 52  
+0002AFr 1  20 4F 20 42  
+0002CCr 1  A9 00        @t4:    lda #0
+0002CEr 1  8D rr rr             sta ONL_UNIT            ; 0 = todos
+0002D1r 1  20 00 BF             jsr MLI
+0002D4r 1  C5                   .byte $C5
+0002D5r 1  rr rr                .word ONL_P
+0002D7r 1  90 06                bcc @m0
+0002D9r 1  20 rr rr             jsr PRERR
+0002DCr 1  4C rr rr             jmp ASK
+0002DFr 1  A9 00        @m0:    lda #0
+0002E1r 1  8D rr rr             sta NVOL
+0002E4r 1  A2 00                ldx #0
+0002E6r 1  BD 00 10     @mloop: lda ONLBUF,x
+0002E9r 1  F0 68                beq @mdone
+0002EBr 1  29 0F                and #$0F
+0002EDr 1  F0 5D                beq @mnext              ; entrada de erro (disco nao-ProDOS etc.)
+0002EFr 1  AC rr rr             ldy NVOL
+0002F2r 1  C0 10                cpy #16
+0002F4r 1  B0 5D                bcs @mdone
+0002F6r 1  8A                   txa
+0002F7r 1  99 rr rr             sta VOFF,y
+0002FAr 1  BD 00 10             lda ONLBUF,x
+0002FDr 1  29 F0                and #$F0
+0002FFr 1  99 rr rr             sta VUNIT,y
+000302r 1  8E rr rr             stx XSAVE
+000305r 1  20 rr rr             jsr PRINTI
+000308r 1  20 20 00             .byte "  ",0
+00030Br 1  AD rr rr             lda NVOL
+00030Er 1  20 rr rr             jsr PRKEY
+000311r 1  20 rr rr             jsr PRINTI
+000314r 1  29 20 00             .byte ") ",0
+000317r 1  AC rr rr             ldy NVOL
+00031Ar 1  B9 rr rr             lda VUNIT,y
+00031Dr 1  20 rr rr             jsr PRUNIT
+000320r 1  20 rr rr             jsr PRINTI
+000323r 1  20 2F 00             .byte " /",0
+000326r 1  AE rr rr             ldx XSAVE
+000329r 1  20 rr rr             jsr PRONL
+00032Cr 1  AE rr rr             ldx XSAVE
+00032Fr 1  20 rr rr             jsr ISORIG
+000332r 1  90 0F                bcc @mnb
+000334r 1  20 rr rr             jsr PRINTI
+000337r 1  20 28 50 52          .byte " (PROGRAMA)",0
+00033Br 1  4F 47 52 41  
+00033Fr 1  4D 41 29 00  
+000343r 1  20 8E FD     @mnb:   jsr CROUT
+000346r 1  EE rr rr             inc NVOL
+000349r 1  AE rr rr             ldx XSAVE
+00034Cr 1  8A           @mnext: txa
+00034Dr 1  18                   clc
+00034Er 1  69 10                adc #16
+000350r 1  AA                   tax
+000351r 1  D0 93                bne @mloop
+000353r 1  AD rr rr     @mdone: lda NVOL
+000356r 1  D0 0F                bne ASK
+000358r 1  20 rr rr             jsr PRINTI
+00035Br 1  20 20 28 4E          .byte "  (NENHUM)",CR,0
+00035Fr 1  45 4E 48 55  
+000363r 1  4D 29 0D 00  
+000367r 1               
+000367r 1  20 rr rr     ASK:    jsr PRINTI
+00036Ar 1  0D 44 52 49          .byte CR,"DRIVE (ESC=VOLTAR, R=RELER): ",0
+00036Er 1  56 45 20 28  
+000372r 1  45 53 43 3D  
+000389r 1  20 rr rr     @ak:    jsr GETKEY
+00038Cr 1  C9 9B                cmp #KESC
+00038Er 1  D0 06                bne @a1
+000390r 1  20 8E FD             jsr CROUT
+000393r 1  4C rr rr             jmp MAIN
+000396r 1  C9 D2        @a1:    cmp #'R'|$80
+000398r 1  D0 06                bne @a2
+00039Ar 1  20 ED FD             jsr COUT
+00039Dr 1  4C rr rr             jmp MENU
+0003A0r 1  85 ED        @a2:    sta TMP
+0003A2r 1  20 rr rr             jsr KEYIDX
+0003A5r 1  B0 13                bcs @abad
+0003A7r 1  CD rr rr             cmp NVOL
+0003AAr 1  B0 0E                bcs @abad
+0003ACr 1  8D rr rr             sta SEL
+0003AFr 1  A5 ED                lda TMP
+0003B1r 1  20 ED FD             jsr COUT
+0003B4r 1  20 8E FD             jsr CROUT
+0003B7r 1  4C rr rr             jmp DOSEL
+0003BAr 1  20 3A FF     @abad:  jsr BELL
+0003BDr 1  4C rr rr             jmp @ak
+0003C0r 1               
+0003C0r 1               ; =====================================================================
+0003C0r 1               ;  Drive escolhido
+0003C0r 1               ; =====================================================================
+0003C0r 1  AC rr rr     DOSEL:  ldy SEL
+0003C3r 1  B9 rr rr             lda VUNIT,y
+0003C6r 1  8D rr rr             sta DSTUNIT
+0003C9r 1  BE rr rr             ldx VOFF,y
+0003CCr 1  20 rr rr             jsr ISORIG
+0003CFr 1  A9 00                lda #0
+0003D1r 1  2A                   rol                     ; C -> bit 0
+0003D2r 1  8D rr rr             sta DSTORIG
+0003D5r 1  AC rr rr             ldy SEL
+0003D8r 1  BE rr rr             ldx VOFF,y
+0003DBr 1  A9 rr                lda #<DSTVOL
+0003DDr 1  85 06                sta PTR
+0003DFr 1  A9 rr                lda #>DSTVOL
+0003E1r 1  85 07                sta PTR+1
+0003E3r 1  20 rr rr             jsr COPYNAME
+0003E6r 1  20 rr rr             jsr MKDSTDIR
+0003E9r 1               
+0003E9r 1  20 8E FD             jsr CROUT
+0003ECr 1  20 rr rr             jsr PRINTI
+0003EFr 1  44 52 49 56          .byte "DRIVE: ",0
+0003F3r 1  45 3A 20 00  
+0003F7r 1  AD rr rr             lda DSTUNIT
+0003FAr 1  20 rr rr             jsr PRUNIT
+0003FDr 1  20 rr rr             jsr PRINTI
+000400r 1  20 00                .byte " ",0
+000402r 1  A9 68                lda #<DSTDIR
+000404r 1  85 06                sta PTR
+000406r 1  A9 11                lda #>DSTDIR
+000408r 1  85 07                sta PTR+1
+00040Ar 1  20 rr rr             jsr PRLSTR
+00040Dr 1  20 8E FD             jsr CROUT
+000410r 1               
+000410r 1                       ; ---- le o bloco 0 do drive (todas as opcoes) ----------------
+000410r 1  AD rr rr             lda DSTUNIT
+000413r 1  8D rr rr             sta RB_UNIT
+000416r 1  A9 00                lda #<DSTBLK
+000418r 1  8D rr rr             sta RB_BUF
+00041Br 1  A9 0E                lda #>DSTBLK
+00041Dr 1  8D rr rr             sta RB_BUF+1
+000420r 1  20 00 BF             jsr MLI
+000423r 1  80                   .byte $80
+000424r 1  rr rr                .word RB_P
+000426r 1  90 06                bcc @d2
+000428r 1  20 rr rr             jsr PRERR
+00042Br 1  4C rr rr             jmp NEXT
+00042Er 1  AD rr rr     @d2:    lda MODE
+000431r 1  C9 02                cmp #2
+000433r 1  D0 03                bne @d3
+000435r 1  4C rr rr             jmp FILES
+000438r 1  C9 03        @d3:    cmp #3
+00043Ar 1  D0 03                bne BOOTOPT
+00043Cr 1  4C rr rr             jmp CAPTURE
+00043Fr 1               
+00043Fr 1               ; ---- opcao 1: instalar bootblock ------------------------------------
+00043Fr 1               BOOTOPT:
+00043Fr 1  A9 0E                lda #>DSTBLK
+000441r 1  20 rr rr             jsr VALIDBB
+000444r 1  90 74                bcc @nob
+000446r 1  A2 00                ldx #0                  ; ja tem boot: compara com o em uso
+000448r 1  BD 00 0C     @cmp:   lda SRCBLK,x
+00044Br 1  DD 00 0E             cmp DSTBLK,x
+00044Er 1  D0 34                bne @dif
+000450r 1  BD 00 0D             lda SRCBLK+256,x
+000453r 1  DD 00 0F             cmp DSTBLK+256,x
+000456r 1  D0 2C                bne @dif
+000458r 1  E8                   inx
+000459r 1  D0 ED                bne @cmp
+00045Br 1  20 rr rr             jsr PRINTI
+00045Er 1  4F 20 42 4F          .byte "O BOOTBLOCK JA E IGUAL AO EM USO.",CR,0
+000462r 1  4F 54 42 4C  
+000466r 1  4F 43 4B 20  
+000481r 1  4C rr rr             jmp NEXT
+000484r 1  20 rr rr     @dif:   jsr PRINTI
+000487r 1  4A 41 20 54          .byte "JA TEM BOOTBLOCK PRODOS (DIFERENTE).",CR
+00048Br 1  45 4D 20 42  
+00048Fr 1  4F 4F 54 42  
+0004ACr 1  53 55 42 53          .byte "SUBSTITUIR",0
+0004B0r 1  54 49 54 55  
+0004B4r 1  49 52 00     
+0004B7r 1  4C rr rr             jmp @askw
+0004BAr 1  AD 00 0E     @nob:   lda DSTBLK
+0004BDr 1  C9 01                cmp #$01
+0004BFr 1  D0 42                bne @nob2
+0004C1r 1  20 rr rr             jsr PRINTI
+0004C4r 1  4F 20 42 4C          .byte "O BLOCO 0 NAO E BOOT PRODOS (EX.: SO",CR
+0004C8r 1  4F 43 4F 20  
+0004CCr 1  30 20 4E 41  
+0004E9r 1  4D 45 4E 53          .byte "MENSAGEM DO FORMATADOR).",CR,0
+0004EDr 1  41 47 45 4D  
+0004F1r 1  20 44 4F 20  
+000503r 1  20 rr rr     @nob2:  jsr PRINTI
+000506r 1  47 52 41 56          .byte "GRAVAR O BOOTBLOCK",0
+00050Ar 1  41 52 20 4F  
+00050Er 1  20 42 4F 4F  
+000519r 1  20 rr rr     @askw:  jsr YESNO
+00051Cr 1  B0 03                bcs @wr
+00051Er 1  4C rr rr             jmp NEXT
+000521r 1  AD rr rr     @wr:    lda DSTUNIT             ; grava o bloco 0
+000524r 1  8D rr rr             sta RB_UNIT
+000527r 1  A9 00                lda #<SRCBLK
+000529r 1  8D rr rr             sta RB_BUF
+00052Cr 1  A9 0C                lda #>SRCBLK
+00052Er 1  8D rr rr             sta RB_BUF+1
+000531r 1  20 00 BF             jsr MLI
+000534r 1  81                   .byte $81
+000535r 1  rr rr                .word RB_P
+000537r 1  90 06                bcc @w1
+000539r 1  20 rr rr             jsr PRERR
+00053Cr 1  4C rr rr             jmp NEXT
+00053Fr 1  20 rr rr     @w1:    jsr PRINTI
+000542r 1  20 20 42 4F          .byte "  BOOTBLOCK GRAVADO.",CR,0
+000546r 1  4F 54 42 4C  
+00054Ar 1  4F 43 4B 20  
+000558r 1  A9 68                lda #<DSTDIR            ; avisa se falta o PRODOS no destino
+00055Ar 1  85 06                sta PTR
+00055Cr 1  A9 11                lda #>DSTDIR
+00055Er 1  85 07                sta PTR+1
+000560r 1  A9 rr                lda #<FN_PRODOS
+000562r 1  85 08                sta PTR2
+000564r 1  A9 rr                lda #>FN_PRODOS
+000566r 1  85 09                sta PTR2+1
+000568r 1  20 rr rr             jsr CATPATH
+00056Br 1  20 rr rr             jsr GFIPATH
+00056Er 1  B0 03                bcs @w2
+000570r 1  4C rr rr             jmp NEXT
+000573r 1               @w2:
+000573r 1  20 rr rr             jsr PRINTI
+000576r 1  4F 42 53 3A          .byte "OBS: FALTA O ARQUIVO PRODOS NA RAIZ",CR
+00057Ar 1  20 46 41 4C  
+00057Er 1  54 41 20 4F  
+00059Ar 1  20 20 20 20          .byte "     (USE A OPCAO 2).",CR,0
+00059Er 1  20 28 55 53  
+0005A2r 1  45 20 41 20  
+0005B1r 1  4C rr rr             jmp NEXT
+0005B4r 1               
+0005B4r 1               ; ---- opcao 2: copiar arquivos de sistema ----------------------------
+0005B4r 1  A9 68        FILES:  lda #<DSTDIR
+0005B6r 1  8D rr rr             sta SAVEDIR
+0005B9r 1  A9 11                lda #>DSTDIR
+0005BBr 1  8D rr rr             sta SAVEDIR+1
+0005BEr 1  A2 00                ldx #IX_PRODOS
+0005C0r 1  20 rr rr             jsr COPYONE
+0005C3r 1  A2 01                ldx #IX_BASIC
+0005C5r 1  20 rr rr             jsr COPYONE
+0005C8r 1  A9 0E                lda #>DSTBLK            ; avisa se ainda falta o bootblock
+0005CAr 1  20 rr rr             jsr VALIDBB
+0005CDr 1  90 03                bcc @f1
+0005CFr 1  4C rr rr             jmp NEXT
+0005D2r 1               @f1:
+0005D2r 1  20 rr rr             jsr PRINTI
+0005D5r 1  4F 42 53 3A          .byte "OBS: ESTE DISCO AINDA NAO TEM BOOTBLOCK",CR
+0005D9r 1  20 45 53 54  
+0005DDr 1  45 20 44 49  
+0005FDr 1  20 20 20 20          .byte "     (USE A OPCAO 1).",CR,0
+000601r 1  20 28 55 53  
+000605r 1  45 20 41 20  
+000614r 1  4C rr rr             jmp NEXT
+000617r 1               
+000617r 1               ; ---- opcao 3: capturar bootblock de um drive ------------------------
+000617r 1               CAPTURE:
+000617r 1  A9 0E                lda #>DSTBLK
+000619r 1  20 rr rr             jsr VALIDBB
+00061Cr 1  B0 08                bcs @c1
+00061Er 1  A9 F1                lda #ERR_BOOT
+000620r 1  20 rr rr             jsr PRERR
+000623r 1  4C rr rr             jmp NEXT
+000626r 1  20 rr rr     @c1:    jsr PRINTI
+000629r 1  42 4F 4F 54          .byte "BOOTBLOCK PRODOS ENCONTRADO.",CR
+00062Dr 1  42 4C 4F 43  
+000631r 1  4B 20 50 52  
+000646r 1  55 53 41 52          .byte "USAR ESTE E SALVAR EM ARQUIVO",0
+00064Ar 1  20 45 53 54  
+00064Er 1  45 20 45 20  
+000664r 1  20 rr rr             jsr YESNO
+000667r 1  B0 03                bcs @c2
+000669r 1  4C rr rr             jmp NEXT
+00066Cr 1  A2 00        @c2:    ldx #0                  ; passa a ser o bootblock em uso
+00066Er 1  BD 00 0E     @cp:    lda DSTBLK,x
+000671r 1  9D 00 0C             sta SRCBLK,x
+000674r 1  BD 00 0F             lda DSTBLK+256,x
+000677r 1  9D 00 0D             sta SRCBLK+256,x
+00067Ar 1  E8                   inx
+00067Br 1  D0 F1                bne @cp
+00067Dr 1  A9 02                lda #2
+00067Fr 1  8D rr rr             sta BBSRC
+000682r 1  A2 02                ldx #IX_BOOT            ; atributos do arquivo BOOTBLOCK
+000684r 1  A9 C3                lda #$C3
+000686r 1  9D rr rr             sta F_ACC,x
+000689r 1  A9 06                lda #$06                ; BIN
+00068Br 1  9D rr rr             sta F_TYPE,x
+00068Er 1  A9 00                lda #<SRCBLK
+000690r 1  9D rr rr             sta F_AUXL,x
+000693r 1  A9 0C                lda #>SRCBLK
+000695r 1  9D rr rr             sta F_AUXH,x
+000698r 1  A9 00                lda #0
+00069Ar 1  9D rr rr             sta F_MDL,x
+00069Dr 1  9D rr rr             sta F_MDH,x
+0006A0r 1  9D rr rr             sta F_MTL,x
+0006A3r 1  9D rr rr             sta F_MTH,x
+0006A6r 1  9D rr rr             sta F_CDL,x
+0006A9r 1  9D rr rr             sta F_CDH,x
+0006ACr 1  9D rr rr             sta F_CTL,x
+0006AFr 1  9D rr rr             sta F_CTH,x
+0006B2r 1  9D rr rr             sta F_LENL,x
+0006B5r 1  A9 02                lda #2
+0006B7r 1  9D rr rr             sta F_LENH,x
+0006BAr 1  A9 00                lda #<SRCDIR
+0006BCr 1  8D rr rr             sta SAVEDIR
+0006BFr 1  A9 11                lda #>SRCDIR
+0006C1r 1  8D rr rr             sta SAVEDIR+1
+0006C4r 1  8E rr rr             stx FIDX
+0006C7r 1  20 rr rr             jsr SAVEFILE
+0006CAr 1  20 rr rr             jsr PRINTI
+0006CDr 1  20 20 42 4F          .byte "  BOOTBLOCK EM USO: O CAPTURADO.",CR,0
+0006D1r 1  4F 54 42 4C  
+0006D5r 1  4F 43 4B 20  
+0006EFr 1               
+0006EFr 1  4C rr rr     NEXT:   jmp MAIN
+0006F2r 1               
+0006F2r 1               QUITPGM:
+0006F2r 1  20 8E FD             jsr CROUT
+0006F5r 1  20 00 BF             jsr MLI
+0006F8r 1  65                   .byte $65
+0006F9r 1  rr rr                .word QUIT_P
+0006FBr 1  00                   brk                     ; nao deve voltar
+0006FCr 1               
+0006FCr 1               ; ---------------------------------------------------------------------
+0006FCr 1               ;  FATAL: A = erro. Mostra, espera tecla e sai.
+0006FCr 1               ; ---------------------------------------------------------------------
+0006FCr 1  20 rr rr     FATAL:  jsr PRERR
+0006FFr 1  20 rr rr             jsr PRINTI
+000702r 1  54 45 43 4C          .byte "TECLE ALGO PARA SAIR.",0
+000706r 1  45 20 41 4C  
+00070Ar 1  47 4F 20 50  
+000718r 1  20 rr rr             jsr GETKEY
+00071Br 1  4C rr rr             jmp QUITPGM
+00071Er 1               
+00071Er 1               ; =====================================================================
+00071Er 1               ;  GETDIRS: descobre a pasta do programa (SRCDIR) e a raiz do volume
+00071Er 1               ;  dele (ROOTDIR). SAMEDIR=1 se forem iguais.
+00071Er 1               ; =====================================================================
+00071Er 1               GETDIRS:
+00071Er 1  20 00 BF             jsr MLI                 ; GET_PREFIX
+000721r 1  C7                   .byte $C7
+000722r 1  rr rr                .word PFX_P
+000724r 1  B0 26                bcs @dev
+000726r 1  AD 00 11             lda SRCDIR
+000729r 1  F0 21                beq @dev
+00072Br 1                       ; raiz = "/" + 1o componente + "/"
+00072Br 1  A2 01                ldx #1
+00072Dr 1  A9 2F                lda #'/'
+00072Fr 1  8D 51 11             sta ROOTDIR+1
+000732r 1  E8           @g1:    inx
+000733r 1  EC 00 11             cpx SRCDIR
+000736r 1  F0 02                beq @g2
+000738r 1  B0 0C                bcs @g3
+00073Ar 1  BD 00 11     @g2:    lda SRCDIR,x
+00073Dr 1  29 7F                and #$7F
+00073Fr 1  9D 50 11             sta ROOTDIR,x
+000742r 1  C9 2F                cmp #'/'
+000744r 1  D0 EC                bne @g1
+000746r 1  8E 50 11     @g3:    stx ROOTDIR
+000749r 1  4C rr rr             jmp @cmp
+00074Cr 1               @dev:   ; sem prefixo: raiz do volume de onde o programa foi carregado
+00074Cr 1  AD rr rr             lda BOOTUNIT
+00074Fr 1  8D rr rr             sta ONL_UNIT
+000752r 1  20 00 BF             jsr MLI
+000755r 1  C5                   .byte $C5
+000756r 1  rr rr                .word ONL_P
+000758r 1  90 03                bcc @d1
+00075Ar 1  4C rr rr             jmp FATAL
+00075Dr 1  AD 00 10     @d1:    lda ONLBUF
+000760r 1  29 0F                and #$0F
+000762r 1  D0 06                bne @d2
+000764r 1  AD 01 10             lda ONLBUF+1
+000767r 1  4C rr rr             jmp FATAL
+00076Ar 1  A9 rr        @d2:    lda #<DSTVOL
+00076Cr 1  85 06                sta PTR
+00076Er 1  A9 rr                lda #>DSTVOL
+000770r 1  85 07                sta PTR+1
+000772r 1  A2 00                ldx #0
+000774r 1  20 rr rr             jsr COPYNAME
+000777r 1  20 rr rr             jsr MKDSTDIR            ; DSTDIR = "/VOL/"
+00077Ar 1  AE 68 11             ldx DSTDIR
+00077Dr 1  BD 68 11     @d3:    lda DSTDIR,x
+000780r 1  9D 50 11             sta ROOTDIR,x
+000783r 1  9D 00 11             sta SRCDIR,x
+000786r 1  CA                   dex
+000787r 1  10 F4                bpl @d3
+000789r 1  AE 50 11     @cmp:   ldx ROOTDIR             ; SAMEDIR = (SRCDIR == ROOTDIR)
+00078Cr 1  A9 00                lda #0
+00078Er 1  8D rr rr             sta SAMEDIR
+000791r 1  EC 00 11             cpx SRCDIR
+000794r 1  D0 0E                bne @cx
+000796r 1  BD 50 11     @c1:    lda ROOTDIR,x
+000799r 1  DD 00 11             cmp SRCDIR,x
+00079Cr 1  D0 06                bne @cx
+00079Er 1  CA                   dex
+00079Fr 1  D0 F5                bne @c1
+0007A1r 1  EE rr rr             inc SAMEDIR
+0007A4r 1  60           @cx:    rts
+0007A5r 1               
+0007A5r 1               ; MKDSTDIR: DSTDIR = "/" + DSTVOL + "/"
+0007A5r 1               MKDSTDIR:
+0007A5r 1  A9 2F                lda #'/'
+0007A7r 1  8D 69 11             sta DSTDIR+1
+0007AAr 1  A2 00                ldx #0
+0007ACr 1  EC rr rr     @m1:    cpx DSTVOL
+0007AFr 1  F0 09                beq @m2
+0007B1r 1  BD rr rr             lda DSTVOL+1,x
+0007B4r 1  9D 6A 11             sta DSTDIR+2,x
+0007B7r 1  E8                   inx
+0007B8r 1  D0 F2                bne @m1
+0007BAr 1  A9 2F        @m2:    lda #'/'
+0007BCr 1  9D 6A 11             sta DSTDIR+2,x
+0007BFr 1  E8                   inx
+0007C0r 1  E8                   inx
+0007C1r 1  8E 68 11             stx DSTDIR
+0007C4r 1  60                   rts
+0007C5r 1               
+0007C5r 1               ; INTBOOT: copia o bootblock embutido para SRCBLK
+0007C5r 1               INTBOOT:
+0007C5r 1  A2 00                ldx #0
+0007C7r 1  BD rr rr     @i1:    lda BOOTINT,x
+0007CAr 1  9D 00 0C             sta SRCBLK,x
+0007CDr 1  BD rr rr             lda BOOTINT+256,x
+0007D0r 1  9D 00 0D             sta SRCBLK+256,x
+0007D3r 1  E8                   inx
+0007D4r 1  D0 F1                bne @i1
+0007D6r 1  60                   rts
+0007D7r 1               
+0007D7r 1               ; PRBBSRC: mostra de onde vem o bootblock em uso
+0007D7r 1               PRBBSRC:
+0007D7r 1  20 rr rr             jsr PRINTI
+0007DAr 1  42 4F 4F 54          .byte "BOOTBLOCK EM USO: ",0
+0007DEr 1  42 4C 4F 43  
+0007E2r 1  4B 20 45 4D  
+0007EDr 1  AD rr rr             lda BBSRC
+0007F0r 1  F0 2A                beq @p0
+0007F2r 1  C9 01                cmp #1
+0007F4r 1  F0 0F                beq @p1
+0007F6r 1  20 rr rr             jsr PRINTI
+0007F9r 1  43 41 50 54          .byte "CAPTURADO",CR,0
+0007FDr 1  55 52 41 44  
+000801r 1  4F 0D 00     
+000804r 1  60                   rts
+000805r 1  20 rr rr     @p1:    jsr PRINTI
+000808r 1  41 52 51 55          .byte "ARQUIVO BOOTBLOCK",CR,0
+00080Cr 1  49 56 4F 20  
+000810r 1  42 4F 4F 54  
+00081Br 1  60                   rts
+00081Cr 1  20 rr rr     @p0:    jsr PRINTI
+00081Fr 1  49 4E 54 45          .byte "INTERNO (PRODOS 8)",CR,0
+000823r 1  52 4E 4F 20  
+000827r 1  28 50 52 4F  
+000833r 1  60                   rts
+000834r 1               
+000834r 1               ; VALIDBB: A = pagina de um bloco de 512 bytes.
+000834r 1               ; C=1 se for bootblock ProDOS: 1o byte $01 e contem "PRODOS".
+000834r 1               VALIDBB:
+000834r 1  85 07                sta PTR+1
+000836r 1  A9 00                lda #0
+000838r 1  85 06                sta PTR
+00083Ar 1  A0 00                ldy #0
+00083Cr 1  B1 06                lda (PTR),y
+00083Er 1  C9 01                cmp #$01
+000840r 1  D0 24                bne @no
+000842r 1  A9 02                lda #2
+000844r 1  8D rr rr             sta VCNT
+000847r 1  84 ED        @lp:    sty TMP
+000849r 1  A2 00                ldx #0
+00084Br 1  B1 06        @ch:    lda (PTR),y
+00084Dr 1  DD rr rr             cmp PNAME,x
+000850r 1  D0 08                bne @nx
+000852r 1  C8                   iny
+000853r 1  E8                   inx
+000854r 1  E0 06                cpx #6
+000856r 1  D0 F3                bne @ch
+000858r 1  38                   sec
+000859r 1  60                   rts
+00085Ar 1  A4 ED        @nx:    ldy TMP
+00085Cr 1  C8                   iny
+00085Dr 1  D0 E8                bne @lp
+00085Fr 1  E6 07                inc PTR+1
+000861r 1  CE rr rr             dec VCNT
+000864r 1  D0 E1                bne @lp
+000866r 1  18           @no:    clc
+000867r 1  60                   rts
+000868r 1               
+000868r 1               ; =====================================================================
+000868r 1               ;  LOADFILE: X = indice. Procura o arquivo na pasta do programa e
+000868r 1               ;  depois na raiz do volume dele; le para a memoria.
+000868r 1               ; =====================================================================
+000868r 1               LOADFILE:
+000868r 1  8E rr rr             stx FIDX
+00086Br 1  A9 00                lda #0
+00086Dr 1  9D rr rr             sta F_HAVE,x
+000870r 1  9D rr rr             sta F_ROOT,x
+000873r 1  20 rr rr             jsr PRINTI
+000876r 1  20 20 00             .byte "  ",0
+000879r 1  20 rr rr             jsr PRFNAME
+00087Cr 1  20 rr rr             jsr PRINTI
+00087Fr 1  3A 20 00             .byte ": ",0
+000882r 1  A9 00                lda #<SRCDIR
+000884r 1  85 06                sta PTR
+000886r 1  A9 11                lda #>SRCDIR
+000888r 1  85 07                sta PTR+1
+00088Ar 1  20 rr rr             jsr FNPTR2
+00088Dr 1  20 rr rr             jsr CATPATH
+000890r 1  20 rr rr             jsr GFIPATH
+000893r 1  90 4C                bcc @lfound
+000895r 1  C9 46                cmp #$46
+000897r 1  F0 07                beq @l0
+000899r 1  C9 44                cmp #$44
+00089Br 1  F0 03                beq @l0
+00089Dr 1  4C rr rr             jmp @lerr
+0008A0r 1  AD rr rr     @l0:    lda SAMEDIR             ; tenta a raiz do volume
+0008A3r 1  D0 1E                bne @lnf
+0008A5r 1  A9 50                lda #<ROOTDIR
+0008A7r 1  85 06                sta PTR
+0008A9r 1  A9 11                lda #>ROOTDIR
+0008ABr 1  85 07                sta PTR+1
+0008ADr 1  20 rr rr             jsr FNPTR2
+0008B0r 1  20 rr rr             jsr CATPATH
+0008B3r 1  20 rr rr             jsr GFIPATH
+0008B6r 1  90 1F                bcc @lroot
+0008B8r 1  C9 46                cmp #$46
+0008BAr 1  F0 07                beq @lnf
+0008BCr 1  C9 44                cmp #$44
+0008BEr 1  F0 03                beq @lnf
+0008C0r 1  4C rr rr             jmp @lerr
+0008C3r 1  20 rr rr     @lnf:   jsr PRINTI
+0008C6r 1  4E 41 4F 20          .byte "NAO ENCONTRADO",CR,0
+0008CAr 1  45 4E 43 4F  
+0008CEr 1  4E 54 52 41  
+0008D6r 1  60                   rts
+0008D7r 1  AE rr rr     @lroot: ldx FIDX
+0008DAr 1  A9 01                lda #1
+0008DCr 1  9D rr rr             sta F_ROOT,x
+0008DFr 1  D0 09                bne @l1
+0008E1r 1               @lfound:
+0008E1r 1  AD rr rr             lda SAMEDIR
+0008E4r 1  AE rr rr             ldx FIDX
+0008E7r 1  9D rr rr             sta F_ROOT,x
+0008EAr 1  AD rr rr     @l1:    lda GFI_STYPE
+0008EDr 1  C9 04                cmp #$04                ; 1..3 = arquivo comum
+0008EFr 1  90 05                bcc @l2
+0008F1r 1  A9 4A                lda #$4A
+0008F3r 1  4C rr rr             jmp @lerr
+0008F6r 1  AE rr rr     @l2:    ldx FIDX
+0008F9r 1  AD rr rr             lda GFI_ACC
+0008FCr 1  9D rr rr             sta F_ACC,x
+0008FFr 1  AD rr rr             lda GFI_TYPE
+000902r 1  9D rr rr             sta F_TYPE,x
+000905r 1  AD rr rr             lda GFI_AUX
+000908r 1  9D rr rr             sta F_AUXL,x
+00090Br 1  AD rr rr             lda GFI_AUX+1
+00090Er 1  9D rr rr             sta F_AUXH,x
+000911r 1  AD rr rr             lda GFI_MDATE
+000914r 1  9D rr rr             sta F_MDL,x
+000917r 1  AD rr rr             lda GFI_MDATE+1
+00091Ar 1  9D rr rr             sta F_MDH,x
+00091Dr 1  AD rr rr             lda GFI_MTIME
+000920r 1  9D rr rr             sta F_MTL,x
+000923r 1  AD rr rr             lda GFI_MTIME+1
+000926r 1  9D rr rr             sta F_MTH,x
+000929r 1  AD rr rr             lda GFI_CDATE
+00092Cr 1  9D rr rr             sta F_CDL,x
+00092Fr 1  AD rr rr             lda GFI_CDATE+1
+000932r 1  9D rr rr             sta F_CDH,x
+000935r 1  AD rr rr             lda GFI_CTIME
+000938r 1  9D rr rr             sta F_CTL,x
+00093Br 1  AD rr rr             lda GFI_CTIME+1
+00093Er 1  9D rr rr             sta F_CTH,x
+000941r 1               
+000941r 1  20 rr rr             jsr OPENPATH
+000944r 1  90 03                bcc @l3
+000946r 1  4C rr rr             jmp @lerr
+000949r 1  AD rr rr     @l3:    lda REF
+00094Cr 1  8D rr rr             sta EOF_REF
+00094Fr 1  20 00 BF             jsr MLI                 ; GET_EOF
+000952r 1  D1                   .byte $D1
+000953r 1  rr rr                .word EOF_P
+000955r 1  B0 7E                bcs @lerrc
+000957r 1  AD rr rr             lda EOF+2
+00095Ar 1  D0 77                bne @lbig
+00095Cr 1  AE rr rr             ldx FIDX
+00095Fr 1  AD rr rr             lda EOF+1
+000962r 1  DD rr rr             cmp F_MAXP,x
+000965r 1  B0 6C                bcs @lbig
+000967r 1  AD rr rr             lda REF
+00096Ar 1  8D rr rr             sta RW_REF
+00096Dr 1  A9 00                lda #0
+00096Fr 1  8D rr rr             sta RW_BUF
+000972r 1  BD rr rr             lda F_BUFP,x
+000975r 1  8D rr rr             sta RW_BUF+1
+000978r 1  AD rr rr             lda EOF
+00097Br 1  8D rr rr             sta RW_REQ
+00097Er 1  AD rr rr             lda EOF+1
+000981r 1  8D rr rr             sta RW_REQ+1
+000984r 1  A9 00                lda #0
+000986r 1  8D rr rr             sta RW_TRANS
+000989r 1  8D rr rr             sta RW_TRANS+1
+00098Cr 1  0D rr rr             ora RW_REQ
+00098Fr 1  0D rr rr             ora RW_REQ+1
+000992r 1  F0 08                beq @l4                 ; arquivo vazio: nada a ler
+000994r 1  20 00 BF             jsr MLI                 ; READ
+000997r 1  CA                   .byte $CA
+000998r 1  rr rr                .word RW_P
+00099Ar 1  B0 39                bcs @lerrc
+00099Cr 1  AE rr rr     @l4:    ldx FIDX
+00099Fr 1  AD rr rr             lda RW_TRANS
+0009A2r 1  9D rr rr             sta F_LENL,x
+0009A5r 1  85 EB                sta NUM
+0009A7r 1  AD rr rr             lda RW_TRANS+1
+0009AAr 1  9D rr rr             sta F_LENH,x
+0009ADr 1  85 EC                sta NUM+1
+0009AFr 1  20 rr rr             jsr CLOSEREF
+0009B2r 1  AE rr rr             ldx FIDX
+0009B5r 1  A9 01                lda #1
+0009B7r 1  9D rr rr             sta F_HAVE,x
+0009BAr 1  20 rr rr             jsr PRPATH
+0009BDr 1  20 rr rr             jsr PRINTI
+0009C0r 1  20 28 00             .byte " (",0
+0009C3r 1  20 rr rr             jsr PRDEC
+0009C6r 1  20 rr rr             jsr PRINTI
+0009C9r 1  20 42 59 54          .byte " BYTES)",CR,0
+0009CDr 1  45 53 29 0D  
+0009D1r 1  00           
+0009D2r 1  60                   rts
+0009D3r 1  A9 F0        @lbig:  lda #ERR_BIG
+0009D5r 1  48           @lerrc: pha
+0009D6r 1  20 rr rr             jsr CLOSEREF
+0009D9r 1  68                   pla
+0009DAr 1  20 rr rr     @lerr:  jsr PRERR
+0009DDr 1  60                   rts
+0009DEr 1               
+0009DEr 1               ; =====================================================================
+0009DEr 1               ;  COPYONE: X = indice. Copia o arquivo para a raiz do destino.
+0009DEr 1               ; =====================================================================
+0009DEr 1               COPYONE:
+0009DEr 1  8E rr rr             stx FIDX
+0009E1r 1  BD rr rr             lda F_HAVE,x
+0009E4r 1  D0 01                bne @c1
+0009E6r 1  60                   rts
+0009E7r 1  20 rr rr     @c1:    jsr PRINTI
+0009EAr 1  43 4F 50 49          .byte "COPIANDO ",0
+0009EEr 1  41 4E 44 4F  
+0009F2r 1  20 00        
+0009F4r 1  20 rr rr             jsr PRFNAME
+0009F7r 1  20 rr rr             jsr PRINTI
+0009FAr 1  2E 2E 2E 0D          .byte "...",CR,0
+0009FEr 1  00           
+0009FFr 1  AE rr rr             ldx FIDX
+000A02r 1  BD rr rr             lda F_ROOT,x            ; veio da raiz do proprio destino?
+000A05r 1  2D rr rr             and DSTORIG
+000A08r 1  F0 26                beq @c2
+000A0Ar 1  20 rr rr             jsr PRINTI
+000A0Dr 1  20 20 45 20          .byte "  E O PROPRIO ARQUIVO DE ORIGEM.",CR,0
+000A11r 1  4F 20 50 52  
+000A15r 1  4F 50 52 49  
+000A2Fr 1  60                   rts
+000A30r 1  4C rr rr     @c2:    jmp SAVEFILE
+000A33r 1               
+000A33r 1               ; =====================================================================
+000A33r 1               ;  SAVEFILE: FIDX = indice, SAVEDIR = pasta destino ("/VOL/.../").
+000A33r 1               ;  Grava o arquivo da memoria.
+000A33r 1               ; =====================================================================
+000A33r 1               SAVEFILE:
+000A33r 1  AD rr rr             lda SAVEDIR
+000A36r 1  85 06                sta PTR
+000A38r 1  AD rr rr             lda SAVEDIR+1
+000A3Br 1  85 07                sta PTR+1
+000A3Dr 1  20 rr rr             jsr FNPTR2
+000A40r 1  20 rr rr             jsr CATPATH
+000A43r 1  20 rr rr             jsr GFIPATH             ; ja existe?
+000A46r 1  B0 4E                bcs @snew
+000A48r 1  20 rr rr             jsr PRINTI
+000A4Br 1  20 20 00             .byte "  ",0
+000A4Er 1  20 rr rr             jsr PRPATH
+000A51r 1  20 rr rr             jsr PRINTI
+000A54r 1  20 4A 41 20          .byte " JA EXISTE.",CR,"  SUBSTITUIR",0
+000A58r 1  45 58 49 53  
+000A5Cr 1  54 45 2E 0D  
+000A6Dr 1  20 rr rr             jsr YESNO
+000A70r 1  B0 01                bcs @s0
+000A72r 1  60                   rts
+000A73r 1  A9 C3        @s0:    lda #$C3                ; destrava (SET_FILE_INFO usa os mesmos
+000A75r 1  8D rr rr             sta GFI_ACC             ; 15 primeiros bytes do GET_FILE_INFO)
+000A78r 1  A9 07                lda #$07
+000A7Ar 1  8D rr rr             sta GFI_P
+000A7Dr 1  20 00 BF             jsr MLI
+000A80r 1  C3                   .byte $C3
+000A81r 1  rr rr                .word GFI_P
+000A83r 1  90 03 4C rr          JCS @serr
+000A87r 1  rr           
+000A88r 1  20 00 BF             jsr MLI                 ; DESTROY
+000A8Br 1  C1                   .byte $C1
+000A8Cr 1  rr rr                .word DS_P
+000A8Er 1  90 03 4C rr          JCS @serr
+000A92r 1  rr           
+000A93r 1  4C rr rr             jmp @screate
+000A96r 1  C9 46        @snew:  cmp #$46
+000A98r 1  F0 03                beq @screate
+000A9Ar 1  4C rr rr             jmp @serr
+000A9Dr 1               
+000A9Dr 1               @screate:
+000A9Dr 1  AE rr rr             ldx FIDX
+000AA0r 1  A9 C3                lda #$C3
+000AA2r 1  8D rr rr             sta CR_ACC
+000AA5r 1  BD rr rr             lda F_TYPE,x
+000AA8r 1  8D rr rr             sta CR_TYPE
+000AABr 1  BD rr rr             lda F_AUXL,x
+000AAEr 1  8D rr rr             sta CR_AUX
+000AB1r 1  BD rr rr             lda F_AUXH,x
+000AB4r 1  8D rr rr             sta CR_AUX+1
+000AB7r 1  A9 01                lda #$01
+000AB9r 1  8D rr rr             sta CR_STYPE
+000ABCr 1  BD rr rr             lda F_CDL,x
+000ABFr 1  8D rr rr             sta CR_CDATE
+000AC2r 1  BD rr rr             lda F_CDH,x
+000AC5r 1  8D rr rr             sta CR_CDATE+1
+000AC8r 1  BD rr rr             lda F_CTL,x
+000ACBr 1  8D rr rr             sta CR_CTIME
+000ACEr 1  BD rr rr             lda F_CTH,x
+000AD1r 1  8D rr rr             sta CR_CTIME+1
+000AD4r 1  20 00 BF             jsr MLI                 ; CREATE
+000AD7r 1  C0                   .byte $C0
+000AD8r 1  rr rr                .word CR_P
+000ADAr 1  90 03 4C rr          JCS @serr
+000ADEr 1  rr           
+000ADFr 1  20 rr rr             jsr OPENPATH
+000AE2r 1  90 03 4C rr          JCS @serr
+000AE6r 1  rr           
+000AE7r 1  AE rr rr             ldx FIDX
+000AEAr 1  AD rr rr             lda REF
+000AEDr 1  8D rr rr             sta RW_REF
+000AF0r 1  A9 00                lda #0
+000AF2r 1  8D rr rr             sta RW_BUF
+000AF5r 1  BD rr rr             lda F_BUFP,x
+000AF8r 1  8D rr rr             sta RW_BUF+1
+000AFBr 1  BD rr rr             lda F_LENL,x
+000AFEr 1  8D rr rr             sta RW_REQ
+000B01r 1  BD rr rr             lda F_LENH,x
+000B04r 1  8D rr rr             sta RW_REQ+1
+000B07r 1  0D rr rr             ora RW_REQ
+000B0Ar 1  F0 0B                beq @s1                 ; vazio
+000B0Cr 1  20 00 BF             jsr MLI                 ; WRITE
+000B0Fr 1  CB                   .byte $CB
+000B10r 1  rr rr                .word RW_P
+000B12r 1  90 03 4C rr          JCS @swerr
+000B16r 1  rr           
+000B17r 1  20 rr rr     @s1:    jsr CLOSEREF
+000B1Ar 1  90 03 4C rr          JCS @serr
+000B1Er 1  rr           
+000B1Fr 1  AE rr rr             ldx FIDX                ; atributos e data originais
+000B22r 1  BD rr rr             lda F_ACC,x
+000B25r 1  8D rr rr             sta SFI_ACC
+000B28r 1  BD rr rr             lda F_TYPE,x
+000B2Br 1  8D rr rr             sta SFI_TYPE
+000B2Er 1  BD rr rr             lda F_AUXL,x
+000B31r 1  8D rr rr             sta SFI_AUX
+000B34r 1  BD rr rr             lda F_AUXH,x
+000B37r 1  8D rr rr             sta SFI_AUX+1
+000B3Ar 1  BD rr rr             lda F_MDL,x
+000B3Dr 1  8D rr rr             sta SFI_MDATE
+000B40r 1  BD rr rr             lda F_MDH,x
+000B43r 1  8D rr rr             sta SFI_MDATE+1
+000B46r 1  BD rr rr             lda F_MTL,x
+000B49r 1  8D rr rr             sta SFI_MTIME
+000B4Cr 1  BD rr rr             lda F_MTH,x
+000B4Fr 1  8D rr rr             sta SFI_MTIME+1
+000B52r 1  0D rr rr             ora SFI_MTIME
+000B55r 1  0D rr rr             ora SFI_MDATE
+000B58r 1  0D rr rr             ora SFI_MDATE+1
+000B5Br 1  F0 0E                beq @s2                 ; sem data original: fica a da criacao
+000B5Dr 1  20 00 BF             jsr MLI                 ; SET_FILE_INFO
+000B60r 1  C3                   .byte $C3
+000B61r 1  rr rr                .word SFI_P
+000B63r 1  90 03 4C rr          JCS @serr
+000B67r 1  rr           
+000B68r 1  4C rr rr             jmp @s3
+000B6Br 1  BD rr rr     @s2:    lda F_ACC,x             ; so o acesso: le a data que o ProDOS
+000B6Er 1  48                   pha                     ; gravou e reaplica junto
+000B6Fr 1  20 rr rr             jsr GFIPATH
+000B72r 1  68                   pla
+000B73r 1  8D rr rr             sta GFI_ACC
+000B76r 1  A9 07                lda #$07
+000B78r 1  8D rr rr             sta GFI_P
+000B7Br 1  20 00 BF             jsr MLI
+000B7Er 1  C3                   .byte $C3
+000B7Fr 1  rr rr                .word GFI_P
+000B81r 1  90 03 4C rr          JCS @serr
+000B85r 1  rr           
+000B86r 1  20 rr rr     @s3:    jsr PRINTI
+000B89r 1  20 20 00             .byte "  ",0
+000B8Cr 1  20 rr rr             jsr PRPATH
+000B8Fr 1  20 rr rr             jsr PRINTI
+000B92r 1  20 47 52 41          .byte " GRAVADO.",CR,0
+000B96r 1  56 41 44 4F  
+000B9Ar 1  2E 0D 00     
+000B9Dr 1  60                   rts
+000B9Er 1  48           @swerr: pha                     ; erro na escrita: fecha e apaga o resto
+000B9Fr 1  20 rr rr             jsr CLOSEREF
+000BA2r 1  20 00 BF             jsr MLI
+000BA5r 1  C1                   .byte $C1
+000BA6r 1  rr rr                .word DS_P
+000BA8r 1  68                   pla
+000BA9r 1  20 rr rr     @serr:  jsr PRERR
+000BACr 1  60                   rts
+000BADr 1               
+000BADr 1               ; =====================================================================
+000BADr 1               ;  Rotinas auxiliares de arquivo
+000BADr 1               ; =====================================================================
+000BADr 1               GFIPATH:
+000BADr 1  A9 0A                lda #$0A
+000BAFr 1  8D rr rr             sta GFI_P
+000BB2r 1  20 00 BF             jsr MLI                 ; GET_FILE_INFO em PATH
+000BB5r 1  C4                   .byte $C4
+000BB6r 1  rr rr                .word GFI_P
+000BB8r 1  60                   rts
+000BB9r 1               
+000BB9r 1               OPENPATH:
+000BB9r 1  20 00 BF             jsr MLI
+000BBCr 1  C8                   .byte $C8
+000BBDr 1  rr rr                .word OPEN_P
+000BBFr 1  B0 06                bcs @o1
+000BC1r 1  AD rr rr             lda OPEN_REF
+000BC4r 1  8D rr rr             sta REF
+000BC7r 1  60           @o1:    rts
+000BC8r 1               
+000BC8r 1               CLOSEREF:
+000BC8r 1  AD rr rr             lda REF
+000BCBr 1  8D rr rr             sta CL_REF
+000BCEr 1  20 00 BF             jsr MLI
+000BD1r 1  CC                   .byte $CC
+000BD2r 1  rr rr                .word CL_P
+000BD4r 1  60                   rts
+000BD5r 1               
+000BD5r 1               ; FNPTR2: PTR2 = nome (com tamanho) do arquivo FIDX
+000BD5r 1  AE rr rr     FNPTR2: ldx FIDX
+000BD8r 1  BD rr rr             lda FN_LO,x
+000BDBr 1  85 08                sta PTR2
+000BDDr 1  BD rr rr             lda FN_HI,x
+000BE0r 1  85 09                sta PTR2+1
+000BE2r 1  60                   rts
+000BE3r 1               
+000BE3r 1               ; CATPATH: PATH = (PTR) + (PTR2)   (strings com tamanho)
+000BE3r 1               CATPATH:
+000BE3r 1  A2 00                ldx #0
+000BE5r 1  A0 00                ldy #0
+000BE7r 1  B1 06                lda (PTR),y
+000BE9r 1  85 ED                sta TMP
+000BEBr 1  F0 0B                beq @c2
+000BEDr 1  C8           @c1:    iny
+000BEEr 1  E8                   inx
+000BEFr 1  B1 06                lda (PTR),y
+000BF1r 1  9D 80 11             sta PATH,x
+000BF4r 1  C4 ED                cpy TMP
+000BF6r 1  D0 F5                bne @c1
+000BF8r 1  A0 00        @c2:    ldy #0
+000BFAr 1  B1 08                lda (PTR2),y
+000BFCr 1  85 ED                sta TMP
+000BFEr 1  C8           @c3:    iny
+000BFFr 1  E8                   inx
+000C00r 1  B1 08                lda (PTR2),y
+000C02r 1  9D 80 11             sta PATH,x
+000C05r 1  C4 ED                cpy TMP
+000C07r 1  D0 F5                bne @c3
+000C09r 1  8E 80 11             stx PATH
+000C0Cr 1  60                   rts
+000C0Dr 1               
+000C0Dr 1               ; COPYNAME: copia nome da entrada ON_LINE (offset X) para (PTR)
+000C0Dr 1               COPYNAME:
+000C0Dr 1  BD 00 10             lda ONLBUF,x
+000C10r 1  29 0F                and #$0F
+000C12r 1  A0 00                ldy #0
+000C14r 1  91 06                sta (PTR),y
+000C16r 1  85 ED                sta TMP
+000C18r 1  E8           @cn:    inx
+000C19r 1  C8                   iny
+000C1Ar 1  BD 00 10             lda ONLBUF,x
+000C1Dr 1  91 06                sta (PTR),y
+000C1Fr 1  C4 ED                cpy TMP
+000C21r 1  D0 F5                bne @cn
+000C23r 1  60                   rts
+000C24r 1               
+000C24r 1               ; ISORIG: entrada ON_LINE (offset X) e o volume do programa? C=1 se sim
+000C24r 1               ; (compara o nome com ROOTDIR = "/NOME/")
+000C24r 1  BD 00 10     ISORIG: lda ONLBUF,x
+000C27r 1  29 0F                and #$0F
+000C29r 1  18                   clc
+000C2Ar 1  69 02                adc #2
+000C2Cr 1  CD 50 11             cmp ROOTDIR
+000C2Fr 1  D0 13                bne @no
+000C31r 1  A0 02                ldy #2
+000C33r 1  E8           @ib:    inx
+000C34r 1  BD 00 10             lda ONLBUF,x
+000C37r 1  D9 50 11             cmp ROOTDIR,y
+000C3Ar 1  D0 08                bne @no
+000C3Cr 1  C8                   iny
+000C3Dr 1  CC 50 11             cpy ROOTDIR
+000C40r 1  D0 F1                bne @ib
+000C42r 1  38                   sec
+000C43r 1  60                   rts
+000C44r 1  18           @no:    clc
+000C45r 1  60                   rts
+000C46r 1               
+000C46r 1               ; =====================================================================
+000C46r 1               ;  Rotinas de tela/teclado
+000C46r 1               ; =====================================================================
+000C46r 1               
+000C46r 1               ; PRINTI: imprime a string ASCII (terminada em 0) logo apos o JSR.
+000C46r 1               ; Preserva X e Y.
+000C46r 1  8E rr rr     PRINTI: stx PSX
+000C49r 1  8C rr rr             sty PSY
+000C4Cr 1  68                   pla
+000C4Dr 1  85 EE                sta SPTR
+000C4Fr 1  68                   pla
+000C50r 1  85 EF                sta SPTR+1
+000C52r 1  A0 00                ldy #0
+000C54r 1  E6 EE        @p1:    inc SPTR
+000C56r 1  D0 02                bne @p2
+000C58r 1  E6 EF                inc SPTR+1
+000C5Ar 1  B1 EE        @p2:    lda (SPTR),y
+000C5Cr 1  F0 08                beq @p3
+000C5Er 1  09 80                ora #$80
+000C60r 1  20 ED FD             jsr COUT
+000C63r 1  4C rr rr             jmp @p1
+000C66r 1  A5 EF        @p3:    lda SPTR+1
+000C68r 1  48                   pha
+000C69r 1  A5 EE                lda SPTR
+000C6Br 1  48                   pha
+000C6Cr 1  AE rr rr             ldx PSX
+000C6Fr 1  AC rr rr             ldy PSY
+000C72r 1  60                   rts
+000C73r 1               
+000C73r 1               ; PRSTR: imprime string ASCII terminada em 0 apontada por PTR
+000C73r 1  A0 00        PRSTR:  ldy #0
+000C75r 1  B1 06        @ps:    lda (PTR),y
+000C77r 1  F0 08                beq @px
+000C79r 1  09 80                ora #$80
+000C7Br 1  20 ED FD             jsr COUT
+000C7Er 1  C8                   iny
+000C7Fr 1  D0 F4                bne @ps
+000C81r 1  60           @px:    rts
+000C82r 1               
+000C82r 1               ; PRLSTR: imprime string com tamanho apontada por PTR
+000C82r 1  A0 00        PRLSTR: ldy #0
+000C84r 1  B1 06                lda (PTR),y
+000C86r 1  F0 0E                beq @lx
+000C88r 1  85 ED                sta TMP
+000C8Ar 1  C8           @ll:    iny
+000C8Br 1  B1 06                lda (PTR),y
+000C8Dr 1  09 80                ora #$80
+000C8Fr 1  20 ED FD             jsr COUT
+000C92r 1  C4 ED                cpy TMP
+000C94r 1  D0 F4                bne @ll
+000C96r 1  60           @lx:    rts
+000C97r 1               
+000C97r 1               ; PRPATH: imprime PATH
+000C97r 1  A9 80        PRPATH: lda #<PATH
+000C99r 1  85 06                sta PTR
+000C9Br 1  A9 11                lda #>PATH
+000C9Dr 1  85 07                sta PTR+1
+000C9Fr 1  4C rr rr             jmp PRLSTR
+000CA2r 1               
+000CA2r 1               ; PRFNAME: imprime o nome do arquivo FIDX
+000CA2r 1               PRFNAME:
+000CA2r 1  20 rr rr             jsr FNPTR2
+000CA5r 1  A5 08                lda PTR2
+000CA7r 1  85 06                sta PTR
+000CA9r 1  A5 09                lda PTR2+1
+000CABr 1  85 07                sta PTR+1
+000CADr 1  4C rr rr             jmp PRLSTR
+000CB0r 1               
+000CB0r 1               ; PRONL: imprime o nome da entrada ON_LINE no offset X
+000CB0r 1  BD 00 10     PRONL:  lda ONLBUF,x
+000CB3r 1  29 0F                and #$0F
+000CB5r 1  F0 12                beq @ox
+000CB7r 1  85 ED                sta TMP
+000CB9r 1  A0 00                ldy #0
+000CBBr 1  E8           @ol:    inx
+000CBCr 1  BD 00 10             lda ONLBUF,x
+000CBFr 1  09 80                ora #$80
+000CC1r 1  20 ED FD             jsr COUT
+000CC4r 1  C8                   iny
+000CC5r 1  C4 ED                cpy TMP
+000CC7r 1  D0 F2                bne @ol
+000CC9r 1  60           @ox:    rts
+000CCAr 1               
+000CCAr 1               ; PRUNIT: A = unidade (DSSS0000) -> "S6,D1"
+000CCAr 1  48           PRUNIT: pha
+000CCBr 1  A9 D3                lda #'S'|$80
+000CCDr 1  20 ED FD             jsr COUT
+000CD0r 1  68                   pla
+000CD1r 1  48                   pha
+000CD2r 1  4A                   lsr
+000CD3r 1  4A                   lsr
+000CD4r 1  4A                   lsr
+000CD5r 1  4A                   lsr
+000CD6r 1  29 07                and #$07
+000CD8r 1  09 B0                ora #$B0
+000CDAr 1  20 ED FD             jsr COUT
+000CDDr 1  A9 AC                lda #','|$80
+000CDFr 1  20 ED FD             jsr COUT
+000CE2r 1  A9 C4                lda #'D'|$80
+000CE4r 1  20 ED FD             jsr COUT
+000CE7r 1  68                   pla
+000CE8r 1  0A                   asl                     ; bit 7 -> carry
+000CE9r 1  A9 B1                lda #'1'|$80
+000CEBr 1  69 00                adc #0
+000CEDr 1  4C ED FD             jmp COUT
+000CF0r 1               
+000CF0r 1               ; PRKEY: A = indice 0..15 -> imprime tecla '1'..'9','A'..'G'
+000CF0r 1  C9 09        PRKEY:  cmp #9
+000CF2r 1  B0 05                bcs @k1
+000CF4r 1  69 B1                adc #'1'|$80
+000CF6r 1  4C ED FD             jmp COUT
+000CF9r 1  E9 09        @k1:    sbc #9                  ; carry ja esta 1
+000CFBr 1  18                   clc
+000CFCr 1  69 C1                adc #'A'|$80
+000CFEr 1  4C ED FD             jmp COUT
+000D01r 1               
+000D01r 1               ; KEYIDX: A = tecla -> A = indice, C=0 se valida
+000D01r 1  C9 B1        KEYIDX: cmp #'1'|$80
+000D03r 1  90 17                bcc @kbad
+000D05r 1  C9 BA                cmp #('9'|$80)+1
+000D07r 1  B0 04                bcs @k2
+000D09r 1  E9 B0                sbc #('1'|$80)-1        ; carry=0 aqui -> subtrai '1'
+000D0Br 1  18                   clc
+000D0Cr 1  60                   rts
+000D0Dr 1  C9 C1        @k2:    cmp #'A'|$80
+000D0Fr 1  90 0B                bcc @kbad
+000D11r 1  C9 C8                cmp #('G'|$80)+1
+000D13r 1  B0 07                bcs @kbad
+000D15r 1  E9 C1                sbc #'A'|$80            ; carry=0 -> subtrai 'A'+1
+000D17r 1  18                   clc
+000D18r 1  69 0A                adc #10                 ; 'A' -> 9
+000D1Ar 1  18                   clc
+000D1Br 1  60                   rts
+000D1Cr 1  38           @kbad:  sec
+000D1Dr 1  60                   rts
+000D1Er 1               
+000D1Er 1               ; GETKEY: le tecla, minusculas viram maiusculas
+000D1Er 1  20 0C FD     GETKEY: jsr RDKEY
+000D21r 1  C9 E0                cmp #$E0
+000D23r 1  90 02                bcc @g1
+000D25r 1  29 DF                and #$DF
+000D27r 1  60           @g1:    rts
+000D28r 1               
+000D28r 1               ; YESNO: imprime " (S/N)? " e espera. C=1 se SIM
+000D28r 1  20 rr rr     YESNO:  jsr PRINTI
+000D2Br 1  20 28 53 2F          .byte " (S/N)? ",0
+000D2Fr 1  4E 29 3F 20  
+000D33r 1  00           
+000D34r 1  20 rr rr     @y0:    jsr GETKEY
+000D37r 1  C9 D3                cmp #'S'|$80
+000D39r 1  F0 12                beq @ys
+000D3Br 1  C9 D9                cmp #'Y'|$80
+000D3Dr 1  F0 0E                beq @ys
+000D3Fr 1  C9 CE                cmp #'N'|$80
+000D41r 1  F0 14                beq @yn
+000D43r 1  C9 9B                cmp #KESC
+000D45r 1  F0 10                beq @yn
+000D47r 1  20 3A FF             jsr BELL
+000D4Ar 1  4C rr rr             jmp @y0
+000D4Dr 1  20 rr rr     @ys:    jsr PRINTI
+000D50r 1  53 49 4D 0D          .byte "SIM",CR,0
+000D54r 1  00           
+000D55r 1  38                   sec
+000D56r 1  60                   rts
+000D57r 1  20 rr rr     @yn:    jsr PRINTI
+000D5Ar 1  4E 41 4F 0D          .byte "NAO",CR,0
+000D5Er 1  00           
+000D5Fr 1  18                   clc
+000D60r 1  60                   rts
+000D61r 1               
+000D61r 1               ; PRDEC: imprime NUM (16 bits) em decimal
+000D61r 1  A9 00        PRDEC:  lda #0
+000D63r 1  48                   pha                     ; sentinela
+000D64r 1  A9 00        @dv:    lda #0
+000D66r 1  8D rr rr             sta REM
+000D69r 1  A0 10                ldy #16
+000D6Br 1  06 EB        @ds:    asl NUM
+000D6Dr 1  26 EC                rol NUM+1
+000D6Fr 1  2E rr rr             rol REM
+000D72r 1  AD rr rr             lda REM
+000D75r 1  38                   sec
+000D76r 1  E9 0A                sbc #10
+000D78r 1  90 05                bcc @dn
+000D7Ar 1  8D rr rr             sta REM
+000D7Dr 1  E6 EB                inc NUM
+000D7Fr 1  88           @dn:    dey
+000D80r 1  D0 E9                bne @ds
+000D82r 1  AD rr rr             lda REM
+000D85r 1  09 B0                ora #$B0
+000D87r 1  48                   pha
+000D88r 1  A5 EB                lda NUM
+000D8Ar 1  05 EC                ora NUM+1
+000D8Cr 1  D0 D6                bne @dv
+000D8Er 1  68           @dp:    pla
+000D8Fr 1  F0 06                beq @dx
+000D91r 1  20 ED FD             jsr COUT
+000D94r 1  4C rr rr             jmp @dp
+000D97r 1  60           @dx:    rts
+000D98r 1               
+000D98r 1               ; PRERR: A = codigo de erro -> "  ERRO $xx: mensagem"
+000D98r 1  8D rr rr     PRERR:  sta ERRCODE
+000D9Br 1  20 rr rr             jsr PRINTI
+000D9Er 1  20 20 45 52          .byte "  ERRO $",0
+000DA2r 1  52 4F 20 24  
+000DA6r 1  00           
+000DA7r 1  AD rr rr             lda ERRCODE
+000DAAr 1  20 DA FD             jsr PRBYTE
+000DADr 1  A2 00                ldx #0
+000DAFr 1  BD rr rr     @e1:    lda ERR_COD,x
+000DB2r 1  F0 1B                beq @e3
+000DB4r 1  CD rr rr             cmp ERRCODE
+000DB7r 1  F0 03                beq @e2
+000DB9r 1  E8                   inx
+000DBAr 1  D0 F3                bne @e1
+000DBCr 1  BD rr rr     @e2:    lda ERR_LO,x
+000DBFr 1  85 06                sta PTR
+000DC1r 1  BD rr rr             lda ERR_HI,x
+000DC4r 1  85 07                sta PTR+1
+000DC6r 1  20 rr rr             jsr PRINTI
+000DC9r 1  3A 20 00             .byte ": ",0
+000DCCr 1  20 rr rr             jsr PRSTR
+000DCFr 1  4C 8E FD     @e3:    jmp CROUT
+000DD2r 1               
+000DD2r 1               ; =====================================================================
+000DD2r 1               ;  Dados
+000DD2r 1               ; =====================================================================
+000DD2r 1  00           BOOTUNIT: .byte 0
+000DD3r 1  00           DSTUNIT:  .byte 0
+000DD4r 1  00           DSTORIG:  .byte 0         ; 1 = destino e o volume do programa
+000DD5r 1  xx xx xx xx  DSTVOL:   .res 16
+000DD9r 1  xx xx xx xx  
+000DDDr 1  xx xx xx xx  
+000DE5r 1  00           SAMEDIR:  .byte 0         ; 1 = programa esta na raiz do volume
+000DE6r 1  00           BBSRC:    .byte 0         ; 0 = interno, 1 = arquivo, 2 = capturado
+000DE7r 1  00 00        SAVEDIR:  .word 0
+000DE9r 1  00           NVOL:     .byte 0
+000DEAr 1  00           MODE:     .byte 0         ; 1 = bootblock, 2 = arquivos, 3 = capturar
+000DEBr 1  00           SEL:      .byte 0
+000DECr 1  00           XSAVE:    .byte 0
+000DEDr 1  00           FIDX:     .byte 0
+000DEEr 1  00           REF:      .byte 0
+000DEFr 1  00           REM:      .byte 0
+000DF0r 1  00           VCNT:     .byte 0
+000DF1r 1  00           ERRCODE:  .byte 0
+000DF2r 1  00           PSX:      .byte 0
+000DF3r 1  00           PSY:      .byte 0
+000DF4r 1  xx xx xx xx  VOFF:     .res 16
+000DF8r 1  xx xx xx xx  
+000DFCr 1  xx xx xx xx  
+000E04r 1  xx xx xx xx  VUNIT:    .res 16
+000E08r 1  xx xx xx xx  
+000E0Cr 1  xx xx xx xx  
+000E14r 1               
+000E14r 1  50 52 4F 44  PNAME:    .byte "PRODOS"
+000E18r 1  4F 53        
+000E1Ar 1               
+000E1Ar 1               ; tabelas por arquivo (0 = PRODOS, 1 = BASIC.SYSTEM, 2 = BOOTBLOCK)
+000E1Ar 1  rr rr rr     FN_LO:    .byte <FN_PRODOS, <FN_BASIC, <FN_BOOT
+000E1Dr 1  rr rr rr     FN_HI:    .byte >FN_PRODOS, >FN_BASIC, >FN_BOOT
+000E20r 1  38 88 0C     F_BUFP:   .byte $38, $88, >SRCBLK   ; pagina inicial do buffer
+000E23r 1  50 37 03     F_MAXP:   .byte $50, $37, $03       ; tamanho maximo em paginas
+000E26r 1  xx xx xx     F_HAVE:   .res 3
+000E29r 1  xx xx xx     F_ROOT:   .res 3          ; 1 = veio da raiz do volume do programa
+000E2Cr 1  xx xx xx     F_ACC:    .res 3
+000E2Fr 1  xx xx xx     F_TYPE:   .res 3
+000E32r 1  xx xx xx     F_AUXL:   .res 3
+000E35r 1  xx xx xx     F_AUXH:   .res 3
+000E38r 1  xx xx xx     F_MDL:    .res 3
+000E3Br 1  xx xx xx     F_MDH:    .res 3
+000E3Er 1  xx xx xx     F_MTL:    .res 3
+000E41r 1  xx xx xx     F_MTH:    .res 3
+000E44r 1  xx xx xx     F_CDL:    .res 3
+000E47r 1  xx xx xx     F_CDH:    .res 3
+000E4Ar 1  xx xx xx     F_CTL:    .res 3
+000E4Dr 1  xx xx xx     F_CTH:    .res 3
+000E50r 1  xx xx xx     F_LENL:   .res 3
+000E53r 1  xx xx xx     F_LENH:   .res 3
+000E56r 1               
+000E56r 1  06 50 52 4F  FN_PRODOS: .byte 6, "PRODOS"
+000E5Ar 1  44 4F 53     
+000E5Dr 1  0C 42 41 53  FN_BASIC:  .byte 12, "BASIC.SYSTEM"
+000E61r 1  49 43 2E 53  
+000E65r 1  59 53 54 45  
+000E6Ar 1  09 42 4F 4F  FN_BOOT:   .byte 9, "BOOTBLOCK"
+000E6Er 1  54 42 4C 4F  
+000E72r 1  43 4B        
+000E74r 1               
+000E74r 1               ; ---- listas de parametros do MLI ------------------------------------
+000E74r 1  01           PFX_P:    .byte 1
+000E75r 1  00 11                  .word SRCDIR
+000E77r 1               
+000E77r 1  02           ONL_P:    .byte 2
+000E78r 1  00           ONL_UNIT: .byte 0
+000E79r 1  00 10                  .word ONLBUF
+000E7Br 1               
+000E7Br 1  03           RB_P:     .byte 3               ; READ_BLOCK / WRITE_BLOCK
+000E7Cr 1  00           RB_UNIT:  .byte 0
+000E7Dr 1  00 00        RB_BUF:   .word 0
+000E7Fr 1  00 00        RB_BLK:   .word 0               ; sempre bloco 0
+000E81r 1               
+000E81r 1  0A           GFI_P:    .byte $0A
+000E82r 1  80 11                  .word PATH
+000E84r 1  00           GFI_ACC:  .byte 0
+000E85r 1  00           GFI_TYPE: .byte 0
+000E86r 1  00 00        GFI_AUX:  .word 0
+000E88r 1  00           GFI_STYPE:.byte 0
+000E89r 1  00 00        GFI_BLKS: .word 0
+000E8Br 1  00 00        GFI_MDATE:.word 0
+000E8Dr 1  00 00        GFI_MTIME:.word 0
+000E8Fr 1  00 00        GFI_CDATE:.word 0
+000E91r 1  00 00        GFI_CTIME:.word 0
+000E93r 1               
+000E93r 1  07           CR_P:     .byte 7
+000E94r 1  80 11                  .word PATH
+000E96r 1  00           CR_ACC:   .byte 0
+000E97r 1  00           CR_TYPE:  .byte 0
+000E98r 1  00 00        CR_AUX:   .word 0
+000E9Ar 1  00           CR_STYPE: .byte 0
+000E9Br 1  00 00        CR_CDATE: .word 0
+000E9Dr 1  00 00        CR_CTIME: .word 0
+000E9Fr 1               
+000E9Fr 1  07           SFI_P:    .byte 7
+000EA0r 1  80 11                  .word PATH
+000EA2r 1  00           SFI_ACC:  .byte 0
+000EA3r 1  00           SFI_TYPE: .byte 0
+000EA4r 1  00 00        SFI_AUX:  .word 0
+000EA6r 1  xx xx xx               .res 3
+000EA9r 1  00 00        SFI_MDATE:.word 0
+000EABr 1  00 00        SFI_MTIME:.word 0
+000EADr 1               
+000EADr 1  03           OPEN_P:   .byte 3
+000EAEr 1  80 11                  .word PATH
+000EB0r 1  00 08                  .word IOBUF
+000EB2r 1  00           OPEN_REF: .byte 0
+000EB3r 1               
+000EB3r 1  02           EOF_P:    .byte 2
+000EB4r 1  00           EOF_REF:  .byte 0
+000EB5r 1  xx xx xx     EOF:      .res 3
+000EB8r 1               
+000EB8r 1  04           RW_P:     .byte 4
+000EB9r 1  00           RW_REF:   .byte 0
+000EBAr 1  00 00        RW_BUF:   .word 0
+000EBCr 1  00 00        RW_REQ:   .word 0
+000EBEr 1  00 00        RW_TRANS: .word 0
+000EC0r 1               
+000EC0r 1  01           CL_P:     .byte 1
+000EC1r 1  00           CL_REF:   .byte 0
+000EC2r 1               
+000EC2r 1  01           DS_P:     .byte 1
+000EC3r 1  80 11                  .word PATH
+000EC5r 1               
+000EC5r 1  04 00        QUIT_P:   .byte 4, 0
+000EC7r 1  00 00                  .word 0
+000EC9r 1  00                     .byte 0
+000ECAr 1  00 00                  .word 0
+000ECCr 1               
+000ECCr 1               ; ---- mensagens de erro ----------------------------------------------
+000ECCr 1  27 28 2B 2F  ERR_COD:  .byte $27,$28,$2B,$2F,$40,$44,$45,$46,$47,$48,$49,$4A,$4E,$52,$56,$57
+000ED0r 1  40 44 45 46  
+000ED4r 1  47 48 49 4A  
+000EDCr 1  F0 F1 00               .byte ERR_BIG, ERR_BOOT, 0
+000EDFr 1  rr rr rr rr  ERR_LO:   .byte <E27,<E28,<E2B,<E2F,<E40,<E44,<E45,<E46,<E47,<E48,<E49,<E4A,<E4E,<E52,<E56,<E57
+000EE3r 1  rr rr rr rr  
+000EE7r 1  rr rr rr rr  
+000EEFr 1  rr rr                  .byte <EBIG,<EBOOT
+000EF1r 1  rr rr rr rr  ERR_HI:   .byte >E27,>E28,>E2B,>E2F,>E40,>E44,>E45,>E46,>E47,>E48,>E49,>E4A,>E4E,>E52,>E56,>E57
+000EF5r 1  rr rr rr rr  
+000EF9r 1  rr rr rr rr  
+000F01r 1  rr rr                  .byte >EBIG,>EBOOT
+000F03r 1               
+000F03r 1  45 52 52 4F  E27:  .byte "ERRO DE E/S",0
+000F07r 1  20 44 45 20  
+000F0Br 1  45 2F 53 00  
+000F0Fr 1  53 45 4D 20  E28:  .byte "SEM DISPOSITIVO",0
+000F13r 1  44 49 53 50  
+000F17r 1  4F 53 49 54  
+000F1Fr 1  50 52 4F 54  E2B:  .byte "PROTEGIDO CONTRA GRAVACAO",0
+000F23r 1  45 47 49 44  
+000F27r 1  4F 20 43 4F  
+000F39r 1  44 49 53 50  E2F:  .byte "DISPOSITIVO OFF-LINE",0
+000F3Dr 1  4F 53 49 54  
+000F41r 1  49 56 4F 20  
+000F4Er 1  4E 4F 4D 45  E40:  .byte "NOME INVALIDO",0
+000F52r 1  20 49 4E 56  
+000F56r 1  41 4C 49 44  
+000F5Cr 1  43 41 4D 49  E44:  .byte "CAMINHO NAO ENCONTRADO",0
+000F60r 1  4E 48 4F 20  
+000F64r 1  4E 41 4F 20  
+000F73r 1  56 4F 4C 55  E45:  .byte "VOLUME NAO ENCONTRADO",0
+000F77r 1  4D 45 20 4E  
+000F7Br 1  41 4F 20 45  
+000F89r 1  41 52 51 55  E46:  .byte "ARQUIVO NAO ENCONTRADO",0
+000F8Dr 1  49 56 4F 20  
+000F91r 1  4E 41 4F 20  
+000FA0r 1  4E 4F 4D 45  E47:  .byte "NOME DUPLICADO",0
+000FA4r 1  20 44 55 50  
+000FA8r 1  4C 49 43 41  
+000FAFr 1  44 49 53 43  E48:  .byte "DISCO CHEIO",0
+000FB3r 1  4F 20 43 48  
+000FB7r 1  45 49 4F 00  
+000FBBr 1  44 49 52 45  E49:  .byte "DIRETORIO CHEIO",0
+000FBFr 1  54 4F 52 49  
+000FC3r 1  4F 20 43 48  
+000FCBr 1  46 4F 52 4D  E4A:  .byte "FORMATO INCOMPATIVEL",0
+000FCFr 1  41 54 4F 20  
+000FD3r 1  49 4E 43 4F  
+000FE0r 1  41 43 45 53  E4E:  .byte "ACESSO NEGADO (TRAVADO)",0
+000FE4r 1  53 4F 20 4E  
+000FE8r 1  45 47 41 44  
+000FF8r 1  4E 41 4F 20  E52:  .byte "NAO E DISCO PRODOS",0
+000FFCr 1  45 20 44 49  
+001000r 1  53 43 4F 20  
+00100Br 1  42 55 46 46  E56:  .byte "BUFFER INVALIDO",0
+00100Fr 1  45 52 20 49  
+001013r 1  4E 56 41 4C  
+00101Br 1  56 4F 4C 55  E57:  .byte "VOLUME DUPLICADO",0
+00101Fr 1  4D 45 20 44  
+001023r 1  55 50 4C 49  
+00102Cr 1  41 52 51 55  EBIG: .byte "ARQUIVO GRANDE DEMAIS",0
+001030r 1  49 56 4F 20  
+001034r 1  47 52 41 4E  
+001042r 1  42 4C 4F 43  EBOOT:.byte "BLOCO 0 NAO E BOOT PRODOS",0
+001046r 1  4F 20 30 20  
+00104Ar 1  4E 41 4F 20  
+00105Cr 1               
+00105Cr 1               ; ---- bootblock embutido (bloco 0 de um disco ProDOS 8 V1.9) ---------
+00105Cr 1  01 38 B0 03  BOOTINT:  .incbin "bootblock.bin", 0, 512
+001060r 1  4C 32 A1 86  
+001064r 1  43 C9 03 08  
+00105Cr 1               
