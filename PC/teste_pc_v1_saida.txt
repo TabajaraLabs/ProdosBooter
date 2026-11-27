@@ -1,0 +1,745 @@
+==================================================================
+ProDOS order: A140.PO
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : A140.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+/home/claude/pcdos/tst/A140.PO /TESTE/
+  HELLO  Destroy Read Rename Write TXT  001 11/27/2026 12:20 11/27/2026 12:20 4 $0000 0002 0007 Seedling  0 0
+  PRODOS  Destroy Read Rename Write SYS  035 12/30/2023 02:43 12/30/2023 02:43 17,128 $0000 0002 0008 Sapling Changed 128 0
+  BASIC.SYSTEM  Destroy Read Rename Write SYS  021 12/30/2023 02:43 12/30/2023 02:43 10,240 $0000 0002 002B Sapling Changed 128 0
+ProDOS format; 110,592 bytes free; 32,768 bytes used.
+
+
+==================================================================
+ProDOS order: B800.PO
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : B800.PO
+Formato: ordem ProDOS (blocos)
+Volume : /TESTE  (1600 blocos, 1592 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 1592 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+/home/claude/pcdos/tst/B800.PO /TESTE/
+  HELLO  Destroy Read Rename Write TXT  001 11/27/2026 12:20 11/27/2026 12:20 4 $0000 0002 0007 Seedling  0 0
+  PRODOS  Destroy Read Rename Write SYS  035 12/30/2023 02:43 12/30/2023 02:43 17,128 $0000 0002 0008 Sapling Changed 128 0
+  BASIC.SYSTEM  Destroy Read Rename Write SYS  021 12/30/2023 02:43 12/30/2023 02:43 10,240 $0000 0002 002B Sapling Changed 128 0
+ProDOS format; 786,432 bytes free; 32,768 bytes used.
+
+
+==================================================================
+DOS order: C140.DO
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : C140.DO
+Formato: 140K ordem DOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+==================================================================
+DOS order: D140.DSK
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : D140.DSK
+Formato: 140K ordem DOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+==================================================================
+2IMG real 800K (AppleTerm)
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : AT800.2MG
+Formato: 2IMG (ordem ProDOS)
+Volume : /APPLE.TERM  (1600 blocos, 1510 livres)
+
+Bootblock: ja e igual ao embutido. Nada a fazer.
+
+PRODOS       : presente (V1.1.1)
+BASIC.SYSTEM : presente
+
+Nenhuma alteracao feita.
+
+/home/claude/pcdos/tst/AT800.2MG /APPLE.TERM/
+* PRODOS  Read  SYS  030 09/18/1984 00:00 02/17/1988 15:23 14,848 A=$2000 0002 0008 Sapling Changed 0 4
+  TERM.0  Destroy Read Rename Write BIN  006 10/27/1983 14:14 06/28/1982 00:23 2,466 A=$8E00 0002 0026 Sapling Changed 0 4
+  STARTUP  Destroy Read Rename Write BAS  018 11/23/1983 14:25 06/28/1982 00:23 8,522 A=$0801 0002 002C Sapling Changed 0 4
+  TERM.VAR  Destroy Read Rename Write VAR  008 02/17/1988 15:24 06/28/1982 00:23 3,516 A=$7C49 0002 003E Sapling Changed 0 4
+* BASIC.SYSTEM  Read  SYS  021 06/18/1984 00:00 02/17/1988 15:24 10,240 A=$2000 0002 0046 Sapling Changed 0 4
+ProDOS format; 773,120 bytes free; 46,080 bytes used.
+
+
+==================================================================
+2IMG real 32 MB (Post-Demuffin Patcher)
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : PD32M.2MG
+Formato: 2IMG (ordem ProDOS)
+Volume : /PDP  (65535 blocos, 64163 livres)
+
+Bootblock: a imagem ja tem um bootblock ProDOS (diferente).
+Substituir pelo embutido (S/N)? Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 64163 blocos e 43 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+==================================================================
+.HDV 32 MB (o mesmo volume sem o cabecalho 2IMG)
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : PD32M.HDV
+Formato: ordem ProDOS (blocos)
+Volume : /PDP  (65535 blocos, 64163 livres)
+
+Bootblock: a imagem ja tem um bootblock ProDOS (diferente).
+Substituir pelo embutido (S/N)? S
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 64163 blocos e 43 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): 1
+PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+==================================================================
+2IMG gerado: 140K ordem DOS e ordem ProDOS; travado
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : E_DO.2MG
+Formato: 2IMG (ordem DOS)
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+ERRO: imagem 2IMG travada contra gravacao (flag do cabecalho)
+
+==================================================================
+2IMG real 140K DOS 3.3 (nao ProDOS)
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+ERRO: a imagem nao tem um volume ProDOS valido (bloco 2)
+
+==================================================================
+NIB real: BOT2.NIB
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : BOT2.NIB
+Formato: NIB (nibble 6-and-2)
+Volume : /BOT2  (280 blocos, 86 livres)
+
+Bootblock: ja e igual ao embutido. Nada a fazer.
+
+PRODOS       : presente (V1.1.1)
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 86 blocos e 41 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) BASIC.SYSTEM          21 blocos  (cabe)
+  2) BITSY BYE              1 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+  ATENCAO: o PRODOS deste disco (V1.1.1) nao tem o Bitsy Bye;
+  com ele, o QUIT.SYSTEM cai no seletor antigo do ProDOS.
+
+Escolha (1, 2 ou N): BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+OBS: o primeiro .SYSTEM da raiz e BOT.SYSTEM; e ele que o ProDOS
+     executa no boot.
+
+Pronto: imagem alterada.
+
+nibbles alterados: 13601 de 232960
+/home/claude/pcdos/tst/BOT2.NIB /BOT2/
+* PRODOS  Read  SYS  030 09/18/1984 00:00 09/06/1985 00:00 14,848 A=$2000 0002 0008 Sapling Changed 0 0
+* ZAP  Read  BIN  043 10/24/1985 00:00 10/25/1985 00:00 21,332 A=$0800 0002 0026 Sapling Changed 0 0
+* BOT2PIX  Read  BIN  017 09/05/1985 00:00 <NO DATE>  8,192 A=$2000 0002 0029 Sapling Changed 0 0
+* ZDOS  Read  BIN  006 07/04/1985 00:00 09/06/1985 00:00 2,531 A=$B500 0002 003A Sapling Changed 0 0
+* TRAX  Read  BIN  021 10/09/1985 00:00 10/09/1985 00:00 9,956 A=$0800 0002 006C Sapling Changed 0 0
+* BOT.SYSTEM  Read  SYS  004 09/11/1985 00:00 10/27/1985 00:00 1,280 A=$2000 0002 0069 Sapling Changed 0 0
+* FIXCAT  Read  BIN  039 11/04/1985 00:00 <NO DATE>  19,091 A=$1C00 0002 0081 Sapling Changed 0 0
+* INIT  Read  BIN  019 10/30/1985 00:00 10/30/1985 00:00 9,009 A=$2000 0002 00A7 Sapling Changed 0 0
+* MENU  Read  BIN  007 11/01/1985 00:00 11/02/1985 00:00 2,750 A=$1000 0002 00BA Sapling Changed 0 0
+  FINDER.DATA  Destroy Read Rename Write FND  001 06/27/2013 21:26 06/27/2013 21:26 180 $0000 0002 00C1 Seedling Changed 190 112
+  BASIC.SYSTEM  Destroy Read Rename Write SYS  021 12/30/2023 02:43 12/30/2023 02:43 10,240 $0000 0002 00C2 Sapling Changed 128 0
+ProDOS format; 33,280 bytes free; 110,080 bytes used.
+
+
+==================================================================
+NIB real: ARRANGER.NIB
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : ARRANGER.NIB
+Formato: NIB (nibble 6-and-2)
+Volume : /PRO.ARRANGER  (280 blocos, 197 livres)
+
+Bootblock: ja e igual ao embutido. Nada a fazer.
+
+PRODOS       : presente (V1.1.1)
+BASIC.SYSTEM : presente
+
+OBS: o primeiro .SYSTEM da raiz e ORGAN.SYSTEM; e ele que o ProDOS
+     executa no boot.
+
+Nenhuma alteracao feita.
+
+nibbles alterados: 0 de 232960
+/home/claude/pcdos/tst/ARRANGER.NIB /PRO.ARRANGER/
+* PRODOS  Read  SYS  030 11/23/1984 10:14 11/04/1984 16:00 14,848 A=$2000 0002 0008 Sapling Changed 0 0
+* ORGAN.SYSTEM  Read  SYS  025 11/23/1984 10:10 11/23/1984 10:12 11,989 A=$8FBC 0002 003B Sapling Changed 0 0
+* BASIC.SYSTEM  Read  SYS  021 06/18/1984 00:00 11/23/1984 10:17 10,240 A=$2000 0002 0026 Sapling Changed 0 0
+ProDOS format; 100,864 bytes free; 42,496 bytes used.
+
+
+==================================================================
+DiskCopy 4.2 (800K)
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : F800.DC
+Formato: DiskCopy 4.2
+Volume : /TESTE  (1600 blocos, 1592 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 1592 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+checksum DiskCopy 4.2 conferido
+==================================================================
+sem espaco
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : CHEIO.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 0 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 0 blocos e 38 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (NAO CABE)
+  2) PRODOS + BITSY BYE             36 blocos  (NAO CABE)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+NAO HA ESPACO SUFICIENTE para incluir os arquivos de sistema.
+
+OBS: sem o arquivo PRODOS na raiz o disco nao da boot.
+
+Pronto: imagem alterada.
+
+==================================================================
+diretorio raiz cheio (51 arquivos)
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : DIR.PO
+Formato: ordem ProDOS (blocos)
+Volume : /DIR  (1600 blocos, 1542 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 1542 blocos e 0 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (NAO CABE)
+  2) PRODOS + BITSY BYE             36 blocos  (NAO CABE)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+NAO HA ESPACO SUFICIENTE para incluir os arquivos de sistema.
+(o diretorio raiz do ProDOS tem tamanho fixo e esta cheio)
+
+OBS: sem o arquivo PRODOS na raiz o disco nao da boot.
+
+Pronto: imagem alterada.
+
+==================================================================
+ja tem PRODOS; bootblock diferente recusado; aviso do 1o .SYSTEM
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : MEIO.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 268 livres)
+
+Bootblock: a imagem ja tem um bootblock ProDOS (diferente).
+Substituir pelo embutido (S/N)? 
+PRODOS       : presente
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 268 blocos e 48 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) BASIC.SYSTEM          21 blocos  (cabe)
+  2) BITSY BYE              1 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+  ATENCAO: o PRODOS deste disco (versao desconhecida) nao tem o Bitsy Bye;
+  com ele, o QUIT.SYSTEM cai no seletor antigo do ProDOS.
+
+Escolha (1, 2 ou N): BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+OBS: o primeiro .SYSTEM da raiz e AAA.SYSTEM; e ele que o ProDOS
+     executa no boot.
+
+Pronto: imagem alterada.
+
+==================================================================
+Bitsy Bye: opcao 2 interativa; /S /Y; opcao 3; opcao que nao cabe
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : BITSY.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): Resposta invalida.
+Escolha (1, 2 ou N): Resposta invalida.
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+QUIT.SYSTEM  : INCLUIDO (56 bytes) - Bitsy Bye no boot
+
+Pronto: imagem alterada.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : BITSY2.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): 2
+PRODOS       : INCLUIDO (17128 bytes)
+QUIT.SYSTEM  : INCLUIDO (56 bytes) - Bitsy Bye no boot
+
+Pronto: imagem alterada.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : SOPRO.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 271 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 271 blocos e 49 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+  3) So o PRODOS                   35 blocos  (cabe)
+     (o disco ja tem MEU.SYSTEM, que roda no boot)
+
+Escolha (1, 2, 3 ou N): PRODOS       : INCLUIDO (17128 bytes)
+
+OBS: o primeiro .SYSTEM da raiz e MEU.SYSTEM; e ele que o ProDOS
+     executa no boot.
+
+Pronto: imagem alterada.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : APERTO.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 41 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 41 blocos e 39 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (NAO CABE)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): Essa opcao nao cabe no disco.
+Escolha (1, 2 ou N): PRODOS       : INCLUIDO (17128 bytes)
+QUIT.SYSTEM  : INCLUIDO (56 bytes) - Bitsy Bye no boot
+
+Pronto: imagem alterada.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : APERTO2.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 41 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 41 blocos e 39 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (NAO CABE)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+(/S: a opcao 1 nao cabe; use /S /Y)
+
+OBS: sem o arquivo PRODOS na raiz o disco nao da boot.
+
+Pronto: imagem alterada.
+
+==================================================================
+PRODOS antigo no disco (NIB real, ProDOS 1.x): aviso no Bitsy Bye
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : BOT2B.NIB
+Formato: NIB (nibble 6-and-2)
+Volume : /BOT2  (280 blocos, 86 livres)
+
+Bootblock: ja e igual ao embutido. Nada a fazer.
+
+PRODOS       : presente (V1.1.1)
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 86 blocos e 41 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) BASIC.SYSTEM          21 blocos  (cabe)
+  2) BITSY BYE              1 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+  ATENCAO: o PRODOS deste disco (V1.1.1) nao tem o Bitsy Bye;
+  com ele, o QUIT.SYSTEM cai no seletor antigo do ProDOS.
+
+Escolha (1, 2 ou N): 
+OBS: o primeiro .SYSTEM da raiz e BOT.SYSTEM; e ele que o ProDOS
+     executa no boot.
+
+Nenhuma alteracao feita.
+
+==================================================================
+recusar arquivos; /I; /N; /B; somente leitura; invalida; uso
+==================================================================
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : NAO.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): 
+OBS: sem o arquivo PRODOS na raiz o disco nao da boot.
+
+Pronto: imagem alterada.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : INFO.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+OBS: sem o arquivo PRODOS na raiz o disco nao da boot.
+
+Nenhuma alteracao feita.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Imagem : BAK.PO
+Formato: 140K ordem ProDOS
+Volume : /TESTE  (280 blocos, 272 livres)
+
+Copia de seguranca: BAK.BAK
+Bootblock: o bloco 0 nao e boot ProDOS (ex.: so mensagem do formatador).
+Bootblock: GRAVADO (2 setores / bloco 0).
+
+PRODOS       : NAO ENCONTRADO
+BASIC.SYSTEM : NAO ENCONTRADO
+
+Espaco livre: 272 blocos e 50 entrada(s) no diretorio raiz.
+
+Opcoes:
+  1) PRODOS + BASIC.SYSTEM          56 blocos  (cabe)
+  2) PRODOS + BITSY BYE             36 blocos  (cabe)
+     (o Bitsy Bye e o seletor de programas do ProDOS 2.4;
+      inclui o QUIT.SYSTEM, de 1 bloco, que o chama no boot)
+
+Escolha (1, 2 ou N): 1
+PRODOS       : INCLUIDO (17128 bytes)
+BASIC.SYSTEM : INCLUIDO (10240 bytes)
+
+Pronto: imagem alterada.
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+ERRO: a imagem esta protegida contra gravacao (somente leitura)
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+ERRO: nao achei um volume ProDOS nesta imagem (nem ordem DOS nem ProDOS)
+
+PRODBOOT v1 - torna bootavel uma imagem ProDOS (Apple II)
+Tabajara Labs - versao PC do INSTBOOT.SYSTEM
+
+Uso: PRODBOOT [opcoes] imagem
+
+Torna bootavel uma imagem de disco ProDOS do Apple II:
+grava o bootblock (bloco 0) e, se faltarem, oferece incluir
+os arquivos PRODOS e BASIC.SYSTEM (ou o Bitsy Bye, que ocupa menos).
+
+Opcoes:
+  /S  responde SIM a todas as perguntas
+  /N  so grava o bootblock (nao mexe nos arquivos)
+  /B  faz copia de seguranca da imagem (.BAK) antes de alterar
+  /I  so mostra informacoes, nao altera nada
+  /Y  com /S: inclui o Bitsy Bye (QUIT.SYSTEM, 1 bloco) em vez do
+      BASIC.SYSTEM (21 blocos)
+
+Formatos: .PO .HDV .IMG .DSK .DO .2MG .2IMG .DC .DC42 .IMAGE .NIB
+Embutido: bootblock (Apple) + PRODOS v2.4.3, BASIC.SYSTEM e QUIT.SYSTEM
+          (de ProDOS_2_4_3.po; ProDOS 2.4 e versao da comunidade -
+          John Brooks e colaboradores - nao oficial da Apple)
+
+
+17 GRUPOS DE TESTE OK

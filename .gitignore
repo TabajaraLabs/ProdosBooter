@@ -1,2 +1,9 @@
 *.o
 __pycache__/
+# imagens de entrada (nao redistribuidas)
+ProDOS_2_4_3.po
+IC_Tester_ProDOS_v12.po
+# pastas de trabalho dos testes do PRODBOOT
+PC/tst/
+PC/ref/
+PC/emb/
