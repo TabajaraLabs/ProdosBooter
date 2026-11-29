@@ -1,0 +1,26 @@
+Modules list:
+-------------
+instboot_v4.o:
+    CODE              Offs=000000  Size=001E96  Align=00001  Fill=0000
+
+
+Segment list:
+-------------
+Name                   Start     End    Size  Align
+----------------------------------------------------
+CODE                  002000  003E95  001E96  00001
+
+
+Exports list by name:
+---------------------
+
+
+
+Exports list by value:
+----------------------
+
+
+
+Imports list:
+-------------
+
