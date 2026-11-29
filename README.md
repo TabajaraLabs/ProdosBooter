@@ -4,11 +4,11 @@ Ferramentas para tornar **bootáveis** discos e imagens de disco **ProDOS** do A
 
 | Ferramenta | Roda em | Trabalha sobre | Versão |
 |---|---|---|---|
-| **PRODBOOT.SYSTEM** | Apple II (ProDOS 8) | Volumes on-line **e arquivos de imagem** (`.PO .DO .DSK .2MG .HDV`) em qualquer pasta; cria imagens de disquete | **v2** (atual) |
+| **PRODBOOT.SYSTEM** | Apple II (ProDOS 8) | Volumes on-line **e arquivos de imagem** (`.PO .DO .DSK .2MG .HDV`) em qualquer pasta; cria imagens de disquete | **v3** (atual) |
 | INSTBOOT.SYSTEM | Apple II (ProDOS 8) | Volumes on-line; cria imagens de disquete | v4 (substituído pelo PRODBOOT.SYSTEM; em `arquivo/`) |
 | PRODBOOT (PC) | MS-DOS e Windows | Arquivos de imagem, inclusive `.NIB`, DiskCopy e 32 MB | v4 (congelado, sem novas versões; em `PC/`) |
 
-*English summary: tools to make ProDOS volumes bootable by writing the boot block (block 0) and optionally adding the system files, and to create new ProDOS disk images (empty or bootable). PRODBOOT.SYSTEM (current, Apple II) has a small volume/folder browser and works on whole volumes or on disk image files stored on them; it creates 140K/800K floppy images in any folder. The older INSTBOOT.SYSTEM is archived. The PC version (frozen at v4) runs on DOS/Windows, works on disk image files and creates 140K, 800K and 32 MB images, with the boot block, PRODOS 2.4.3, BASIC.SYSTEM 1.7 and the Bitsy Bye launcher embedded in a single executable. The user interface is in Portuguese.*
+*English summary: PRODBOOT.SYSTEM v3 speaks **Portuguese, English and Spanish** (press P, E or S on the main menu). Tools to make ProDOS volumes bootable by writing the boot block (block 0) and optionally adding the system files, and to create new ProDOS disk images (empty or bootable). PRODBOOT.SYSTEM (current, Apple II) has a small volume/folder browser and works on whole volumes or on disk image files stored on them; it creates 140K/800K floppy images in any folder. The older INSTBOOT.SYSTEM is archived. The PC version (frozen at v4) runs on DOS/Windows, works on disk image files and creates 140K, 800K and 32 MB images, with the boot block, PRODOS 2.4.3, BASIC.SYSTEM 1.7 and the Bitsy Bye launcher embedded in a single executable. The user interface is in Portuguese.*
 
 Organização do repositório: em cada diretório, **na raiz fica só a versão atual**; as anteriores ficam em `arquivo/`. Desde 29/11/2026 o desenvolvimento é **só para o Apple II**: o programa passou a se chamar **PRODBOOT.SYSTEM** e a numeração recomeçou em **v1**. A versão PC ficou congelada na v4.
 
@@ -19,7 +19,7 @@ Organização do repositório: em cada diretório, **na raiz fica só a versão 
 Utilitário ProDOS 8 para Apple II+, IIe, IIc e IIgs. Roda a partir de qualquer volume e de qualquer pasta, inclusive de uma partição de 32 MB que ainda não dá boot.
 
 ```
-PRODBOOT V2        (C)2026 TABAJARA LABS
+PRODBOOT V3        (C)2026 TABAJARA LABS
 ========================================
 
   1) INSTALAR BOOTBLOCK
@@ -31,7 +31,15 @@ PRODBOOT V2        (C)2026 TABAJARA LABS
   6) INFORMACOES DO VOLUME OU IMAGEM
 
   ESC) VOLTA AO PRODOS
+
+BOOTBLOCK EM USO: PADRAO (INTERNO)
+
+OPCAO:
+
+(P)ORTUGUES  (E)NGLISH  E(S)PANOL
 ```
+
+- **Três idiomas:** português, inglês e espanhol, escolhidos na última linha do menu (teclas P, E, S).
 
 - Um **navegador** (setas, RETURN, ESC) escolhe o alvo. O alvo pode ser um **volume inteiro** (`<TODO O VOLUME>`) ou um **arquivo de imagem** guardado em qualquer pasta (`.PO`, `.DO`, `.DSK`, `.2MG`, `.2IMG`, `.HDV`, nas ordens ProDOS e DOS).
 - Nas imagens, o programa usa suas próprias rotinas de sistema de arquivos ProDOS (diretório, bitmap, seedling/sapling) e confere o espaço antes de gravar.
@@ -42,14 +50,15 @@ PRODBOOT V2        (C)2026 TABAJARA LABS
 
 | Arquivo | Conteúdo |
 |---|---|
-| `prodboot_v2.po` | Disco 140K **inicializável**: PRODOS 2.4.3 e `PRODBOOT.SYSTEM`, que abre sozinho no boot, mais BASIC.SYSTEM e QUIT.SYSTEM (Bitsy Bye) |
-| `PRODBOOT_v2.SYSTEM` | Binário (tipo SYS, aux $2000); no Apple II o nome deve ser `PRODBOOT.SYSTEM` |
-| `prodboot_v2.s`, `.lst`, `.map`, `prodboot.cfg` | Fonte 6502 (ca65), listagem, mapa, configuração do ld65 |
+| `prodboot_v3.po` | Disco 140K **inicializável**: PRODOS 2.4.3 e `PRODBOOT.SYSTEM`, que abre sozinho no boot, mais BASIC.SYSTEM e QUIT.SYSTEM (Bitsy Bye) |
+| `PRODBOOT_v3.SYSTEM` | Binário (tipo SYS, aux $2000); no Apple II o nome deve ser `PRODBOOT.SYSTEM` |
+| `prodboot_v3.s`, `.lst`, `.map`, `prodboot.cfg` | Fonte 6502 (ca65), listagem, mapa, configuração do ld65 |
 | `bootblock.bin` | Bootblock embutido (512 bytes) |
-| `testa_prodboot_v2.py`, `prodosvol.py`, `teste_prodboot_v2_saida.txt` | Simulador de teste e resultado (13 cenários). O simulador tem uma CPU 6502 e o ProDOS emulado sobre volumes ProDOS reais; tudo o que o programa grava é conferido pelo AppleCommander |
+| `testa_prodboot_v3.py`, `prodosvol.py`, `teste_prodboot_v3_saida.txt` | Simulador de teste e resultado (15 cenários). O simulador tem uma CPU 6502 e o ProDOS emulado sobre volumes ProDOS reais; tudo o que o programa grava é conferido pelo AppleCommander |
 | `fixbr_v1.py` | Corrige os desvios fora de alcance do 6502 no fonte |
+| `tela40_v1.py` | Confere, nos 3 idiomas, que nenhum texto passa das 40 colunas |
 | `tools/pb_host_v1.py`, `tools/atpg_host.py` | Testes no Apple IIe real pela Super Serial (ponte serial v7 + loader do AppleTree) |
-| `LEIA-ME_PRODBOOT_v2.pdf` ([.md](LEIA-ME_PRODBOOT_v2.md)) | Documentação completa |
+| `LEIA-ME_PRODBOOT_v3.pdf` ([.md](LEIA-ME_PRODBOOT_v3.md)) | Documentação completa |
 
 O bootblock vem do arquivo `BOOTBLOCK` (na pasta do programa) ou da cópia embutida. PRODOS, BASIC.SYSTEM e QUIT.SYSTEM são procurados na pasta do programa e na raiz do volume dele.
 
@@ -111,19 +120,21 @@ Documentação completa: [`PC/LEIA-ME_PC_v4.pdf`](PC/LEIA-ME_PC_v4.pdf) ([.md](P
   - falta de espaço e diretório raiz cheio;
   - as opções do Bitsy Bye;
   - criação de imagens em 14 combinações de formato e tamanho, cada uma vazia, com BASIC.SYSTEM e com Bitsy Bye.
-- **Testes do PRODBOOT.SYSTEM:** simulador 6502 (py65) com o MLI emulado sobre volumes ProDOS reais. São 13 cenários:
+- **Testes do PRODBOOT.SYSTEM:** simulador 6502 (py65) com o MLI emulado sobre volumes ProDOS reais. São 15 cenários:
   - criação em todos os tipos;
   - opções 1/2/3/6 em volume inteiro e em imagens `.PO`, `.DSK` e `.2MG` (ordem ProDOS e DOS);
   - erros, falta de espaço e raiz cheia;
   - escolha de quem inicializa;
   - dispositivo que não guarda o bloco 0;
-  - navegação e rolagem.
+  - navegação e rolagem;
+  - origem igual ao destino;
+  - inglês e espanhol.
 
   O AppleCommander confere cada volume e cada imagem. Além disso, a v2 foi **testada no Apple IIe Enhanced real**, carregada e comandada pela Super Serial.
 
 Comandos exatos nos LEIA-ME de cada ferramenta.
 
-**O PRODBOOT.SYSTEM v2 roda num Apple IIe real; falta testar num II+.** A versão Windows do PRODBOOT ainda não foi executada, só compilada.
+**O PRODBOOT.SYSTEM v3 roda num Apple IIe real; falta testar num II+.** A v3 também foi carregada no IIe e testada nos três idiomas. A versão Windows do PRODBOOT ainda não foi executada, só compilada.
 
 ## Créditos e origem do que vai embutido
 
@@ -158,3 +169,4 @@ Desenvolvido por [Tabajara Labs](https://tabalabs.com.br).
   - escolha de qual `.SYSTEM` inicializa;
   - textos e visual revistos, navegador sem piscar;
   - disco do programa inicializável, com PRODOS, BASIC.SYSTEM e Bitsy Bye.
+- **PRODBOOT.SYSTEM v3** (Apple II, 29/11/2026, testado no IIe real): português, inglês e espanhol no mesmo programa (teclas P, E, S no menu); arquivos de sistema copiados 512 bytes por vez; nunca copia um arquivo sobre ele mesmo; perguntas mais curtas.
