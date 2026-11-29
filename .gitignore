@@ -7,3 +7,9 @@ IC_Tester_ProDOS_v12.po
 PC/tst/
 PC/ref/
 PC/emb/
+# testes pela serial (ponte): registros, telas e envios
+serial.log
+envio/
+telas/
+teste_v2/
+disco/

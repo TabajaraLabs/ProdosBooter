@@ -1,0 +1,159 @@
+>> opcao 4 vazia       : .PO/.DSK/.2MG 140K e .PO/.2MG 800K OK
+>> opcao 5 BASIC.SYSTEM: .PO/.DSK/.2MG 140K e .PO/.2MG 800K OK
+>> opcao 5 Bitsy Bye   : .PO/.DSK/.2MG 140K e .PO/.2MG 800K OK
+
+  4) .PO   800K  3,5
+  5) .2MG  800K  3,5
+TIPO (ESC=CANCELA): 5
+NOME DO VOLUME [IMG52]: 
+ARQUIVOS DE SISTEMA DA IMAGEM:
+  1) PRODOS + BASIC.SYSTEM
+  2) PRODOS + BITSY BYE (QUIT.SYSTEM)
+ESCOLHA: 2
+
+CRIAR /HD/IMG/IMG52.2MG
+  1600 BLOCOS, VOLUME /IMG52
+  INICIALIZAVEL: PRODOS + BITSY BYE
+CONFIRMA (S/N)? SIM
+GRAVANDO..................................................
+  PRODOS GRAVADO (17128 BYTES)
+  QUIT.SYSTEM GRAVADO (56 BYTES)
+IMAGEM CRIADA: /HD/IMG/IMG52.2MG
+(INICIALIZAVEL)
+
+TECLE ALGO PARA VOLTAR AO MENU.
+[HOME]
+PRODBOOT V2        (C)2026 TABAJARA LABS========================================
+  1) INSTALAR BOOTBLOCK
+  2) INCLUIR ARQUIVOS DE SISTEMA
+    (PRODOS + BASIC.SYSTEM OU BITSY BYE)  3) CAPTURAR BOOTBLOCK
+  4) CRIAR IMAGEM DE DISCO VAZIA
+  5) CRIAR IMAGEM DE DISCO INICIALIZAVEL  6) INFORMACOES DO VOLUME OU IMAGEM
+
+  ESC) VOLTA AO PRODOS
+
+BOOTBLOCK EM USO: PADRAO (INTERNO)
+
+OPCAO: 
+
+>> OK cenario A (criacao, todos os tipos)
+================================================================
+ B: opcoes 1/2/6 em .PO .DSK .2MG
+================================================================
+ALVO: IMAGEM /HD/IMG/T3.2MG
+FORMATO: 2IMG, ORDEM PRODOS
+VOLUME: /T3  (280 BLOCOS)
+
+BLOCOS LIVRES: 216
+BOOTBLOCK    : PRODOS (PADRAO)
+PRODOS       : PRESENTE (V2.4.3)
+BASIC.SYSTEM : PRESENTE
+QUIT.SYSTEM  : PRESENTE
+INICIALIZA   : BASIC.SYSTEM
+
+TROCAR O QUE INICIALIZA (S/N)? NAO
+
+TECLE ALGO PARA VOLTAR AO MENU.
+[HOME]
+PRODBOOT V2        (C)2026 TABAJARA LABS========================================
+  1) INSTALAR BOOTBLOCK
+  2) INCLUIR ARQUIVOS DE SISTEMA
+    (PRODOS + BASIC.SYSTEM OU BITSY BYE)  3) CAPTURAR BOOTBLOCK
+  4) CRIAR IMAGEM DE DISCO VAZIA
+  5) CRIAR IMAGEM DE DISCO INICIALIZAVEL  6) INFORMACOES DO VOLUME OU IMAGEM
+
+  ESC) VOLTA AO PRODOS
+
+BOOTBLOCK EM USO: PADRAO (INTERNO)
+
+OPCAO: 
+
+>> OK cenario B
+================================================================
+ C: volume inteiro
+================================================================
+ALVO: VOLUME /DADOS (S6,D1)
+VOLUME: /DADOS  (280 BLOCOS)
+
+BLOCOS LIVRES: 238
+BOOTBLOCK    : PRODOS (PADRAO)
+PRODOS       : PRESENTE (V2.4.3)
+BASIC.SYSTEM : NAO HA
+QUIT.SYSTEM  : NAO HA
+INICIALIZA   : (NENHUM .SYSTEM NA RAIZ)
+
+TECLE ALGO PARA VOLTAR AO MENU.
+[HOME]
+PRODBOOT V2        (C)2026 TABAJARA LABS========================================
+  1) INSTALAR BOOTBLOCK
+  2) INCLUIR ARQUIVOS DE SISTEMA
+    (PRODOS + BASIC.SYSTEM OU BITSY BYE)  3) CAPTURAR BOOTBLOCK
+  4) CRIAR IMAGEM DE DISCO VAZIA
+  5) CRIAR IMAGEM DE DISCO INICIALIZAVEL  6) INFORMACOES DO VOLUME OU IMAGEM
+
+  ESC) VOLTA AO PRODOS
+>> OK cenario C
+================================================================
+ D: capturar
+================================================================
+>> OK cenario D
+================================================================
+ E: erros
+================================================================
+>> OK cenario E
+================================================================
+ F: sem espaco para a imagem (checado antes)
+================================================================
+>> OK cenario F
+================================================================
+ G: navegacao
+================================================================
+>> OK cenario G
+================================================================
+ H: substituir imagem existente
+================================================================
+>> OK cenario H
+================================================================
+ I: rolagem
+================================================================
+
+ESCOLHA O VOLUME OU O ARQUIVO DE IMAGEM
+/HD/IMG
+----------------------------------------  D09.PO
+  D10.PO
+  D11.PO
+  D12.PO
+  D13.PO
+  D14.PO
+  D15.PO
+  D16.PO
+  D17.PO
+  D18.PO
+  D19.PO
+  D20.PO
+  D21.PO
+> D22.PO
+  D23.PO
+  D24.PO
+----------------------------------------SETAS: MOVE  RETURN: ESCOLHE  ESC: VOLTA
+
+>> OK cenario I
+================================================================
+ J: 2IMG ordem DOS
+================================================================
+>> OK cenario J
+================================================================
+ K: escolher quem boota
+================================================================
+ordem final: ['QUIT.SYSTEM', 'LEIAME', 'ATPG.SYSTEM', 'OUTRO.SYSTEM', 'PRODOS', 'BASIC.SYSTEM']
+>> OK cenario K
+================================================================
+ L: raiz cheia
+================================================================
+>> OK cenario L
+================================================================
+ M: /RAM
+================================================================
+>> OK cenario M
+
+TODOS OS CENARIOS PASSARAM

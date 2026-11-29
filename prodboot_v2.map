@@ -1,0 +1,26 @@
+Modules list:
+-------------
+prodboot_v2.o:
+    CODE              Offs=000000  Size=003A7B  Align=00001  Fill=0000
+
+
+Segment list:
+-------------
+Name                   Start     End    Size  Align
+----------------------------------------------------
+CODE                  002000  005A7A  003A7B  00001
+
+
+Exports list by name:
+---------------------
+
+
+
+Exports list by value:
+----------------------
+
+
+
+Imports list:
+-------------
+
