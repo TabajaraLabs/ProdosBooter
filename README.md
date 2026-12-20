@@ -170,3 +170,7 @@ Desenvolvido por [Tabajara Labs](https://tabalabs.com.br).
   - textos e visual revistos, navegador sem piscar;
   - disco do programa inicializável, com PRODOS, BASIC.SYSTEM e Bitsy Bye.
 - **PRODBOOT.SYSTEM v3** (Apple II, 29/11/2026, testado no IIe real): português, inglês e espanhol no mesmo programa (teclas P, E, S no menu); arquivos de sistema copiados 512 bytes por vez; nunca copia um arquivo sobre ele mesmo; perguntas mais curtas.
+
+## Licença
+
+Conteúdo original sob **CC BY‑NC 4.0**: uso livre, inclusive em outros projetos, **desde que citada a origem (Tabajara Labs)** e **sem fins comerciais**. Detalhes em [`LICENCA.md`](LICENCA.md); texto legal em `LICENSE`. Material de terceiros mantém as licenças originais.
