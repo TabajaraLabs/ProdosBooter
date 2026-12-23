@@ -231,6 +231,17 @@ ESCOLHA (ESC=CANCELA):
 - **Volume:** grava pelo ProDOS. Se o disco encher, mostra *DISCO CHEIO* e apaga o arquivo incompleto.
 - No fim, se o `.SYSTEM` que inicializa o disco não for o lançador escolhido, avisa *INICIALIZA COM O …* e pergunta *FAZER O … INICIALIZAR*. Respondendo S, as duas entradas trocam de lugar no diretório. O ProDOS executa no boot o **primeiro** arquivo `SYS` cujo nome termina em `.SYSTEM`.
 
+### Disco antigo que pede "ENHANCED APPLE IIE"
+
+Os ProDOS 2.0.x exigem um IIe Enhanced ou mais novo. Num **IIe não Enhanced** (6502 original), o disco para com `REQUIRES ENHANCED APPLE IIE OR LATER`. Para trocar o ProDOS dele pelo 2.4.3, que serve para os dois:
+
+1. Inicialize o micro pelo disco do programa (`prodboot_v3.po`), e **não** pelo disco antigo.
+2. Deixe o disco antigo como segundo volume.
+3. No menu: **2**, escolha o disco antigo, `<TODO O VOLUME>`, **1** (PRODOS + BASIC.SYSTEM) e responda **S** para substituir os dois arquivos.
+4. Inicialize pelo disco antigo. Os outros arquivos dele continuam lá.
+
+O programa que está no disco também precisa funcionar no 6502: trocar o ProDOS não resolve um programa que exige 65C02.
+
 ### Opção 3 — capturar bootblock
 - Lê o bloco 0 do alvo, que pode ser um volume ou uma imagem. Se não for um boot ProDOS válido, recusa com *BLOCO 0 NAO E BOOT PRODOS*.
 - Pede confirmação, passa a usar esse bloco e salva como `BOOTBLOCK` na pasta do programa. Se o arquivo já existir, pergunta se substitui.
@@ -332,7 +343,8 @@ A versão do PRODOS é lida do próprio arquivo, procurando o texto `PRODOS 8 V�
 - Caminho completo máximo do ProDOS: 64 caracteres.
 - **`/RAM` do ProDOS:** não guarda os blocos 0 e 1. Além disso, não dá para inicializar pelo `/RAM`. A opção 1 mostra *BLOCO 0 NAO FICA GRAVADO*.
 - **Imagens grandes:** um arquivo ProDOS tem no máximo 16 MB, então não existe imagem de 32 MB dentro de um volume ProDOS.
-- **Testado no Apple IIe Enhanced real** (pela Super Serial e o loader serial), com volumes na BOOTI e na CFFA. Ainda não testado num II+.
+- **Testado no Apple IIe Enhanced real** (pela Super Serial e o loader serial), com volumes na BOOTI e na CFFA.
+- **Testado num Apple IIe não Enhanced real** (6502 original) em 23/12/2026: abertura do programa e opção 2 num volume inteiro. O programa só usa instruções do 6502. Ainda não testado num II+.
 
 ### Mapa de memória
 ```

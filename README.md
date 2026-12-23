@@ -66,6 +66,17 @@ O antecessor, **INSTBOOT.SYSTEM v1–v4**, está em [`arquivo/`](arquivo).
 
 ---
 
+### Disco antigo que pede "ENHANCED APPLE IIE"
+
+Os ProDOS 2.0.x exigem um IIe Enhanced ou mais novo. Num **IIe não Enhanced** (6502 original), o disco para com `REQUIRES ENHANCED APPLE IIE OR LATER`. Para trocar o ProDOS dele pelo 2.4.3, que serve para os dois:
+
+1. Inicialize o micro pelo disco do programa (`prodboot_v3.po`), e **não** pelo disco antigo.
+2. Deixe o disco antigo como segundo volume.
+3. No menu: **2**, escolha o disco antigo, `<TODO O VOLUME>`, **1** (PRODOS + BASIC.SYSTEM) e responda **S** para substituir os dois arquivos.
+4. Inicialize pelo disco antigo. Os outros arquivos dele continuam lá.
+
+O programa que está no disco também precisa funcionar no 6502: trocar o ProDOS não resolve um programa que exige 65C02.
+
 ## PRODBOOT (PC) — pasta [`PC/`](PC) — congelado na v4
 
 Não recebe mais versões novas; continua útil para `.NIB`, DiskCopy e imagens de 32 MB, que o Apple II não trata. Um único executável, que já traz dentro o bootblock, o **PRODOS 2.4.3**, o **BASIC.SYSTEM 1.7** e o **QUIT.SYSTEM** (que abre o Bitsy Bye).
@@ -134,7 +145,7 @@ Documentação completa: [`PC/LEIA-ME_PC_v4.pdf`](PC/LEIA-ME_PC_v4.pdf) ([.md](P
 
 Comandos exatos nos LEIA-ME de cada ferramenta.
 
-**O PRODBOOT.SYSTEM v3 roda num Apple IIe real; falta testar num II+.** A v3 também foi carregada no IIe e testada nos três idiomas. A versão Windows do PRODBOOT ainda não foi executada, só compilada.
+**O PRODBOOT.SYSTEM v3 roda no Apple IIe real, Enhanced e não Enhanced; falta testar num II+.** No Enhanced, foi testado nos três idiomas. No **não Enhanced** (6502 original, 23/12/2026), a opção 2 trocou o ProDOS 2.0.3 de um disco pelo 2.4.3; o disco, que antes parava no meio do boot, passou a inicializar e a gravar e ler sem erro. A versão Windows do PRODBOOT ainda não foi executada, só compilada.
 
 ## Créditos e origem do que vai embutido
 
@@ -169,7 +180,7 @@ Desenvolvido por [Tabajara Labs](https://tabalabs.com.br).
   - escolha de qual `.SYSTEM` inicializa;
   - textos e visual revistos, navegador sem piscar;
   - disco do programa inicializável, com PRODOS, BASIC.SYSTEM e Bitsy Bye.
-- **PRODBOOT.SYSTEM v3** (Apple II, 29/11/2026, testado no IIe real): português, inglês e espanhol no mesmo programa (teclas P, E, S no menu); arquivos de sistema copiados 512 bytes por vez; nunca copia um arquivo sobre ele mesmo; perguntas mais curtas.
+- **PRODBOOT.SYSTEM v3** (Apple II, 29/11/2026, testado no IIe real, Enhanced e não Enhanced): português, inglês e espanhol no mesmo programa (teclas P, E, S no menu); arquivos de sistema copiados 512 bytes por vez; nunca copia um arquivo sobre ele mesmo; perguntas mais curtas.
 
 ## Licença
 
