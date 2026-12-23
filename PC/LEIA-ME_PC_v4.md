@@ -1,5 +1,7 @@
 # PRODBOOT v4 — versão PC do INSTBOOT.SYSTEM
 
+*[English](LEIA-ME_PC_v4_en.md)*
+
 Programa para **PC** (MS-DOS e Windows) que torna bootável uma **imagem de disco ProDOS** do Apple II:
 
 1. grava o **bootblock** (bloco 0, os 2 setores de código de boot);

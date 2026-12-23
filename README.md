@@ -1,5 +1,7 @@
 # ProdosBooter
 
+*[English](README_en.md)*
+
 Ferramentas para tornar **bootáveis** discos e imagens de disco **ProDOS** do Apple II e para **criar imagens de disco novas**, vazias ou já bootáveis. Elas gravam o bootblock (bloco 0, os 2 setores de código de boot) e, se você quiser, incluem os arquivos de sistema.
 
 | Ferramenta | Roda em | Trabalha sobre | Versão |
@@ -7,8 +9,6 @@ Ferramentas para tornar **bootáveis** discos e imagens de disco **ProDOS** do A
 | **PRODBOOT.SYSTEM** | Apple II (ProDOS 8) | Volumes on-line **e arquivos de imagem** (`.PO .DO .DSK .2MG .HDV`) em qualquer pasta; cria imagens de disquete | **v3** (atual) |
 | INSTBOOT.SYSTEM | Apple II (ProDOS 8) | Volumes on-line; cria imagens de disquete | v4 (substituído pelo PRODBOOT.SYSTEM; em `arquivo/`) |
 | PRODBOOT (PC) | MS-DOS e Windows | Arquivos de imagem, inclusive `.NIB`, DiskCopy e 32 MB | v4 (congelado, sem novas versões; em `PC/`) |
-
-*English summary: PRODBOOT.SYSTEM v3 speaks **Portuguese, English and Spanish** (press P, E or S on the main menu). Tools to make ProDOS volumes bootable by writing the boot block (block 0) and optionally adding the system files, and to create new ProDOS disk images (empty or bootable). PRODBOOT.SYSTEM (current, Apple II) has a small volume/folder browser and works on whole volumes or on disk image files stored on them; it creates 140K/800K floppy images in any folder. The older INSTBOOT.SYSTEM is archived. The PC version (frozen at v4) runs on DOS/Windows, works on disk image files and creates 140K, 800K and 32 MB images, with the boot block, PRODOS 2.4.3, BASIC.SYSTEM 1.7 and the Bitsy Bye launcher embedded in a single executable. The user interface is in Portuguese.*
 
 Organização do repositório: em cada diretório, **na raiz fica só a versão atual**; as anteriores ficam em `arquivo/`. Desde 29/11/2026 o desenvolvimento é **só para o Apple II**: o programa passou a se chamar **PRODBOOT.SYSTEM** e a numeração recomeçou em **v1**. A versão PC ficou congelada na v4.
 

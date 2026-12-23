@@ -1,5 +1,7 @@
 # PRODBOOT.SYSTEM — torna bootáveis discos e imagens ProDOS no Apple II
 
+*[English](LEIA-ME_PRODBOOT_v3_en.md)*
+
 Versão atual do programa: **v3** (29/11/2026)
 
 O PRODBOOT é o sucessor do **INSTBOOT.SYSTEM v4**, cujas versões v1 a v4 estão em `arquivo/`. A numeração recomeçou em v1 junto com o nome novo. É um utilitário ProDOS 8 (6502) que roda em Apple II+, IIe, IIc e IIgs. Funciona a partir de **qualquer volume e de qualquer pasta**: disquete 5,25", 800K ou partição de 32 MB (CFFA, Floppy Emu HD, BOOTI etc.), inclusive de uma partição que ainda não dá boot.
